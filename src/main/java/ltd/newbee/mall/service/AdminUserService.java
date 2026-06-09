@@ -34,9 +34,10 @@ public interface AdminUserService {
      * @param loginUserId
      * @param originalPassword
      * @param newPassword
+     * @param token      当前登录令牌，用于修改后清除 Redis 缓存
      * @return
      */
-    Boolean updatePassword(Long loginUserId, String originalPassword, String newPassword);
+    Boolean updatePassword(Long loginUserId, String originalPassword, String newPassword, String token);
 
     /**
      * 修改当前登录用户的名称信息
@@ -50,10 +51,12 @@ public interface AdminUserService {
 
     /**
      * 登出接口
+     *
      * @param adminUserId
+     * @param token      当前登录令牌
      * @return
      */
-    Boolean logout(Long adminUserId);
+    Boolean logout(Long adminUserId, String token);
 
 
 }

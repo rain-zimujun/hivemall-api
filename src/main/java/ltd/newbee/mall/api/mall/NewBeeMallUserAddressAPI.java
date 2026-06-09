@@ -18,7 +18,7 @@ import ltd.newbee.mall.config.annotation.TokenToMallUser;
 import ltd.newbee.mall.entity.MallUser;
 import ltd.newbee.mall.entity.MallUserAddress;
 import ltd.newbee.mall.service.NewBeeMallUserAddressService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.Result;
 import org.springframework.web.bind.annotation.*;
 

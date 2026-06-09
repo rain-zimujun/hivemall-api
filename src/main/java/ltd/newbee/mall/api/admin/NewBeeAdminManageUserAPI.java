@@ -14,9 +14,8 @@ import ltd.newbee.mall.api.admin.param.UpdateAdminNameParam;
 import ltd.newbee.mall.api.admin.param.UpdateAdminPasswordParam;
 import ltd.newbee.mall.common.Constants;
 import ltd.newbee.mall.common.ServiceResultEnum;
-import ltd.newbee.mall.config.annotation.TokenToAdminUser;
 import ltd.newbee.mall.entity.AdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
+import ltd.newbee.mall.config.annotation.TokenToAdminUser;
 import ltd.newbee.mall.service.AdminUserService;
 import ltd.newbee.mall.util.Result;
 import org.slf4j.Logger;
@@ -28,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /**
@@ -60,20 +60,19 @@ public class NewBeeAdminManageUserAPI {
     }
 
     @RequestMapping(value = "/adminUser/profile", method = RequestMethod.GET)
-    public Result profile(@TokenToAdminUser AdminUserToken adminUser) {
+    public Result profile(@TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
-        AdminUser adminUserEntity = adminUserService.getUserDetailById(adminUser.getAdminUserId());
-        if (adminUserEntity != null) {
-            adminUserEntity.setLoginPassword("******");
-            return Result.ok(adminUserEntity);
-        }
-        return Result.fail(ServiceResultEnum.DATA_NOT_EXIST.getResult());
+        adminUser.setLoginPassword("******");
+        return Result.ok(adminUser);
     }
 
     @RequestMapping(value = "/adminUser/password", method = RequestMethod.PUT)
-    public Result passwordUpdate(@RequestBody @Valid UpdateAdminPasswordParam adminPasswordParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result passwordUpdate(@RequestBody @Valid UpdateAdminPasswordParam adminPasswordParam,
+                                 @TokenToAdminUser AdminUser adminUser,
+                                 HttpServletRequest request) {
         logger.info("adminUser:{}", adminUser.toString());
-        if (adminUserService.updatePassword(adminUser.getAdminUserId(), adminPasswordParam.getOriginalPassword(), adminPasswordParam.getNewPassword())) {
+        String token = request.getHeader("token");
+        if (adminUserService.updatePassword(adminUser.getAdminUserId(), adminPasswordParam.getOriginalPassword(), adminPasswordParam.getNewPassword(), token)) {
             return Result.ok();
         } else {
             return Result.fail(ServiceResultEnum.DB_ERROR.getResult());
@@ -81,7 +80,7 @@ public class NewBeeAdminManageUserAPI {
     }
 
     @RequestMapping(value = "/adminUser/name", method = RequestMethod.PUT)
-    public Result nameUpdate(@RequestBody @Valid UpdateAdminNameParam adminNameParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result nameUpdate(@RequestBody @Valid UpdateAdminNameParam adminNameParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (adminUserService.updateName(adminUser.getAdminUserId(), adminNameParam.getLoginUserName(), adminNameParam.getNickName())) {
             return Result.ok();
@@ -91,9 +90,10 @@ public class NewBeeAdminManageUserAPI {
     }
 
     @RequestMapping(value = "/logout", method = RequestMethod.DELETE)
-    public Result logout(@TokenToAdminUser AdminUserToken adminUser) {
+    public Result logout(@TokenToAdminUser AdminUser adminUser, HttpServletRequest request) {
         logger.info("adminUser:{}", adminUser.toString());
-        adminUserService.logout(adminUser.getAdminUserId());
+        String token = request.getHeader("token");
+        adminUserService.logout(adminUser.getAdminUserId(), token);
         return Result.ok();
     }
 

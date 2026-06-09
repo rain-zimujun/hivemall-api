@@ -17,7 +17,7 @@ import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.dao.GoodsCategoryMapper;
 import ltd.newbee.mall.entity.GoodsCategory;
 import ltd.newbee.mall.service.NewBeeMallCategoryService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -104,7 +104,7 @@ public class NewBeeMallCategoryServiceImpl implements NewBeeMallCategoryService 
                         if (thirdLevelCategoryMap.containsKey(secondLevelCategory.getCategoryId())) {
                             //根据二级分类的id取出thirdLevelCategoryMap分组中的三级分类list
                             List<GoodsCategory> tempGoodsCategories = thirdLevelCategoryMap.get(secondLevelCategory.getCategoryId());
-                            secondLevelCategoryVO.setThirdLevelCategoryVOS((BeanUtil.copyList(tempGoodsCategories, ThirdLevelCategoryVO.class)));
+                            secondLevelCategoryVO.setThirdLevelCategoryVOS((BeanUtil.copyToList(tempGoodsCategories, ThirdLevelCategoryVO.class)));
                             secondLevelCategoryVOS.add(secondLevelCategoryVO);
                         }
                     }

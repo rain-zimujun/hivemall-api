@@ -44,9 +44,10 @@ public interface NewBeeMallUserService {
     /**
      * 登出接口
      * @param userId
+     * @param token 当前登录令牌，用于清除 Redis 中的 token 数据
      * @return
      */
-    Boolean logout(Long userId);
+    Boolean logout(Long userId, String token);
 
     /**
      * 用户禁用与解除禁用(0-未锁定 1-已锁定)

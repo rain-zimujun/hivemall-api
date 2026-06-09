@@ -13,9 +13,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import ltd.newbee.mall.api.admin.param.BatchIdParam;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.service.NewBeeMallUserService;
 import ltd.newbee.mall.util.PageQueryUtil;
+import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +48,7 @@ public class NewBeeAdminRegisteUserAPI {
     @Operation(summary = "商城注册用户列表", description = "商城注册用户列表")
     public Result list(@RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize,
-                       @RequestParam(required = false) @Parameter(description = "用户状态") Integer lockStatus, @TokenToAdminUser AdminUserToken adminUser) {
+                       @RequestParam(required = false) @Parameter(description = "用户状态") Integer lockStatus, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
             return Result.fail("参数异常！");
@@ -68,7 +68,7 @@ public class NewBeeAdminRegisteUserAPI {
      */
     @RequestMapping(value = "/users/{lockStatus}", method = RequestMethod.PUT)
     @Operation(summary = "修改用户状态", description = "批量修改，用户禁用与解除禁用(0-未锁定 1-已锁定)")
-    public Result lockUser(@RequestBody BatchIdParam batchIdParam, @PathVariable int lockStatus, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result lockUser(@RequestBody BatchIdParam batchIdParam, @PathVariable int lockStatus, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");

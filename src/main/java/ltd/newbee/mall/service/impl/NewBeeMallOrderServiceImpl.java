@@ -16,7 +16,7 @@ import ltd.newbee.mall.common.*;
 import ltd.newbee.mall.dao.*;
 import ltd.newbee.mall.entity.*;
 import ltd.newbee.mall.service.NewBeeMallOrderService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.NumberUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
@@ -56,7 +56,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         List<NewBeeMallOrderItem> orderItems = newBeeMallOrderItemMapper.selectByOrderId(newBeeMallOrder.getOrderId());
         //获取订单项数据
         if (!CollectionUtils.isEmpty(orderItems)) {
-            List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyList(orderItems, NewBeeMallOrderItemVO.class);
+            List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyToList(orderItems, NewBeeMallOrderItemVO.class);
             NewBeeMallOrderDetailVO newBeeMallOrderDetailVO = new NewBeeMallOrderDetailVO();
             BeanUtil.copyProperties(newBeeMallOrder, newBeeMallOrderDetailVO);
             newBeeMallOrderDetailVO.setOrderStatusString(NewBeeMallOrderStatusEnum.getNewBeeMallOrderStatusEnumByStatus(newBeeMallOrderDetailVO.getOrderStatus()).getName());
@@ -83,7 +83,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         if (CollectionUtils.isEmpty(orderItems)) {
             NewBeeMallException.fail(ServiceResultEnum.ORDER_ITEM_NOT_EXIST_ERROR.getResult());
         }
-        List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyList(orderItems, NewBeeMallOrderItemVO.class);
+        List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyToList(orderItems, NewBeeMallOrderItemVO.class);
         NewBeeMallOrderDetailVO newBeeMallOrderDetailVO = new NewBeeMallOrderDetailVO();
         BeanUtil.copyProperties(newBeeMallOrder, newBeeMallOrderDetailVO);
         newBeeMallOrderDetailVO.setOrderStatusString(NewBeeMallOrderStatusEnum.getNewBeeMallOrderStatusEnumByStatus(newBeeMallOrderDetailVO.getOrderStatus()).getName());
@@ -100,7 +100,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         List<NewBeeMallOrderListVO> orderListVOS = new ArrayList<>();
         if (total > 0) {
             //数据转换 将实体类转成vo
-            orderListVOS = BeanUtil.copyList(newBeeMallOrders, NewBeeMallOrderListVO.class);
+            orderListVOS = BeanUtil.copyToList(newBeeMallOrders, NewBeeMallOrderListVO.class);
             //设置订单状态中文显示值
             for (NewBeeMallOrderListVO newBeeMallOrderListVO : orderListVOS) {
                 newBeeMallOrderListVO.setOrderStatusString(NewBeeMallOrderStatusEnum.getNewBeeMallOrderStatusEnumByStatus(newBeeMallOrderListVO.getOrderStatus()).getName());
@@ -114,7 +114,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
                     if (itemByOrderIdMap.containsKey(newBeeMallOrderListVO.getOrderId())) {
                         List<NewBeeMallOrderItem> orderItemListTemp = itemByOrderIdMap.get(newBeeMallOrderListVO.getOrderId());
                         //将NewBeeMallOrderItem对象列表转换成NewBeeMallOrderItemVO对象列表
-                        List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyList(orderItemListTemp, NewBeeMallOrderItemVO.class);
+                        List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyToList(orderItemListTemp, NewBeeMallOrderItemVO.class);
                         newBeeMallOrderListVO.setNewBeeMallOrderItemVOS(newBeeMallOrderItemVOS);
                     }
                 }
@@ -224,7 +224,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         //删除购物项
         if (!CollectionUtils.isEmpty(itemIdList) && !CollectionUtils.isEmpty(goodsIds) && !CollectionUtils.isEmpty(newBeeMallGoods)) {
             if (newBeeMallShoppingCartItemMapper.deleteBatch(itemIdList) > 0) {
-                List<StockNumDTO> stockNumDTOS = BeanUtil.copyList(myShoppingCartItems, StockNumDTO.class);
+                List<StockNumDTO> stockNumDTOS = BeanUtil.copyToList(myShoppingCartItems, StockNumDTO.class);
                 int updateStockNumResult = newBeeMallGoodsMapper.updateStockNum(stockNumDTOS);
                 if (updateStockNumResult < 1) {
                     NewBeeMallException.fail(ServiceResultEnum.SHOPPING_ITEM_COUNT_ERROR.getResult());
@@ -419,7 +419,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
             List<NewBeeMallOrderItem> orderItems = newBeeMallOrderItemMapper.selectByOrderId(newBeeMallOrder.getOrderId());
             //获取订单项数据
             if (!CollectionUtils.isEmpty(orderItems)) {
-                List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyList(orderItems, NewBeeMallOrderItemVO.class);
+                List<NewBeeMallOrderItemVO> newBeeMallOrderItemVOS = BeanUtil.copyToList(orderItems, NewBeeMallOrderItemVO.class);
                 return newBeeMallOrderItemVOS;
             }
         }
@@ -436,7 +436,7 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         //查询对应的订单项
         List<NewBeeMallOrderItem> newBeeMallOrderItems = newBeeMallOrderItemMapper.selectByOrderIds(orderIds);
         //获取对应的商品id和商品数量并赋值到StockNumDTO对象中
-        List<StockNumDTO> stockNumDTOS = BeanUtil.copyList(newBeeMallOrderItems, StockNumDTO.class);
+        List<StockNumDTO> stockNumDTOS = BeanUtil.copyToList(newBeeMallOrderItems, StockNumDTO.class);
         //执行恢复库存的操作
         int updateStockNumResult = newBeeMallGoodsMapper.recoverStockNum(stockNumDTOS);
         if (updateStockNumResult < 1) {

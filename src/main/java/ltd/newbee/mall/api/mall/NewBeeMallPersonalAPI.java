@@ -20,6 +20,7 @@ import ltd.newbee.mall.config.annotation.TokenToMallUser;
 import ltd.newbee.mall.api.mall.vo.NewBeeMallUserVO;
 import ltd.newbee.mall.entity.MallUser;
 import ltd.newbee.mall.service.NewBeeMallUserService;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -60,17 +62,11 @@ public class NewBeeMallPersonalAPI {
 
     @PostMapping("/user/logout")
     @Operation(summary = "登出接口", description = "清除token")
-    public Result<String> logout(@TokenToMallUser MallUser loginMallUser) {
-        Boolean logoutResult = newBeeMallUserService.logout(loginMallUser.getUserId());
-
-        logger.info("logout api,loginMallUser={}", loginMallUser.getUserId());
-
-        //登出成功
-        if (logoutResult) {
-            return Result.ok();
-        }
-        //登出失败
-        return Result.fail("logout error");
+    public Result<String> logout(@TokenToMallUser MallUser loginMallUser, HttpServletRequest request) {
+        String token = request.getHeader("token");
+        logger.info("logout api,userId={}", loginMallUser.getUserId());
+        newBeeMallUserService.logout(loginMallUser.getUserId(), token);
+        return Result.ok();
     }
 
 

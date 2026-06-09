@@ -16,11 +16,11 @@ import ltd.newbee.mall.api.admin.param.CarouselAddParam;
 import ltd.newbee.mall.api.admin.param.CarouselEditParam;
 import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.entity.Carousel;
 import ltd.newbee.mall.service.NewBeeMallCarouselService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
+import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +53,7 @@ public class NewBeeAdminCarouselAPI {
     @RequestMapping(value = "/carousels", method = RequestMethod.GET)
     @Operation(summary = "轮播图列表", description = "轮播图列表")
     public Result list(@RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
-                       @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize, @TokenToAdminUser AdminUserToken adminUser) {
+                       @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
             return Result.fail("分页参数异常！");
@@ -70,7 +70,7 @@ public class NewBeeAdminCarouselAPI {
      */
     @RequestMapping(value = "/carousels", method = RequestMethod.POST)
     @Operation(summary = "新增轮播图", description = "新增轮播图")
-    public Result save(@RequestBody @Valid CarouselAddParam carouselAddParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result save(@RequestBody @Valid CarouselAddParam carouselAddParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         Carousel carousel = new Carousel();
         BeanUtil.copyProperties(carouselAddParam, carousel);
@@ -88,7 +88,7 @@ public class NewBeeAdminCarouselAPI {
      */
     @RequestMapping(value = "/carousels", method = RequestMethod.PUT)
     @Operation(summary = "修改轮播图信息", description = "修改轮播图信息")
-    public Result update(@RequestBody CarouselEditParam carouselEditParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result update(@RequestBody CarouselEditParam carouselEditParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         Carousel carousel = new Carousel();
         BeanUtil.copyProperties(carouselEditParam, carousel);
@@ -105,7 +105,7 @@ public class NewBeeAdminCarouselAPI {
      */
     @RequestMapping(value = "/carousels/{id}", method = RequestMethod.GET)
     @Operation(summary = "获取单条轮播图信息", description = "根据id查询")
-    public Result info(@PathVariable("id") Integer id, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result info(@PathVariable("id") Integer id, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         Carousel carousel = newBeeMallCarouselService.getCarouselById(id);
         if (carousel == null) {
@@ -119,7 +119,7 @@ public class NewBeeAdminCarouselAPI {
      */
     @RequestMapping(value = "/carousels", method = RequestMethod.DELETE)
     @Operation(summary = "批量删除轮播图信息", description = "批量删除轮播图信息")
-    public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");

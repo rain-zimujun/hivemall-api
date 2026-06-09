@@ -1,26 +1,25 @@
-/**
- * 严肃声明：
- * 开源版本请务必保留此注释头信息，若删除我方将保留所有法律责任追究！
- * 本系统已申请软件著作权，受国家版权局知识产权以及国家计算机软件著作权保护！
- * 可正常分享和学习源码，不得用于违法犯罪活动，违者必究！
- * Copyright (c) 2019-2021 十三 all rights reserved.
- * 版权所有，侵权必究！
- */
 package ltd.newbee.mall.service.impl;
 
+import cn.hutool.core.bean.copier.CopyOptions;
+import ltd.newbee.mall.api.admin.dto.AdminUserDTO;
 import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.dao.AdminUserMapper;
-import ltd.newbee.mall.dao.NewBeeAdminUserTokenMapper;
 import ltd.newbee.mall.entity.AdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.service.AdminUserService;
-import ltd.newbee.mall.util.MD5Util;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.NumberUtil;
 import ltd.newbee.mall.util.SystemUtil;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
-import java.util.Date;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import static ltd.newbee.mall.common.RedisConstants.LOGIN_TOKEN_KEY;
+import static ltd.newbee.mall.common.RedisConstants.TOKEN_EXPIRE_HOURS;
 
 @Service
 public class AdminUserServiceImpl implements AdminUserService {
@@ -29,58 +28,27 @@ public class AdminUserServiceImpl implements AdminUserService {
     private AdminUserMapper adminUserMapper;
 
     @Resource
-    private NewBeeAdminUserTokenMapper newBeeAdminUserTokenMapper;
+    private StringRedisTemplate redisTemplate;
 
     @Override
     public String login(String userName, String password) {
         AdminUser loginAdminUser = adminUserMapper.login(userName, password);
         if (loginAdminUser != null) {
-            //登录后即执行修改token的操作
-            String token = getNewToken(System.currentTimeMillis() + "", loginAdminUser.getAdminUserId());
-            AdminUserToken adminUserToken = newBeeAdminUserTokenMapper.selectByPrimaryKey(loginAdminUser.getAdminUserId());
-            //当前时间
-            Date now = new Date();
-            //过期时间
-            Date expireTime = new Date(now.getTime() + 2 * 24 * 3600 * 1000);//过期时间 48 小时
-            if (adminUserToken == null) {
-                adminUserToken = new AdminUserToken();
-                adminUserToken.setAdminUserId(loginAdminUser.getAdminUserId());
-                adminUserToken.setToken(token);
-                adminUserToken.setUpdateTime(now);
-                adminUserToken.setExpireTime(expireTime);
-                //新增一条token数据
-                if (newBeeAdminUserTokenMapper.insertSelective(adminUserToken) > 0) {
-                    //新增成功后返回
-                    return token;
-                }
-            } else {
-                adminUserToken.setToken(token);
-                adminUserToken.setUpdateTime(now);
-                adminUserToken.setExpireTime(expireTime);
-                //更新
-                if (newBeeAdminUserTokenMapper.updateByPrimaryKeySelective(adminUserToken) > 0) {
-                    //修改成功后返回
-                    return token;
-                }
-            }
-
+            Long userId = loginAdminUser.getAdminUserId();
+            // 生成token
+            String token = getNewToken(System.currentTimeMillis() + "", userId);
+            String key = LOGIN_TOKEN_KEY + token;
+            AdminUserDTO adminUserDTO = BeanUtil.copyProperties(loginAdminUser, AdminUserDTO.class);
+            Map<String, Object> userMap = BeanUtil.beanToMap(adminUserDTO, new HashMap<>(),
+                    CopyOptions.create()
+                            .setIgnoreNullValue(true)
+                            .setFieldValueEditor((fieldName, value) -> value.toString()));
+            redisTemplate.opsForHash().putAll(key, userMap);
+            redisTemplate.expire(key, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+            return token;
         }
         return ServiceResultEnum.LOGIN_ERROR.getResult();
     }
-
-
-    /**
-     * 获取token值
-     *
-     * @param timeStr
-     * @param userId
-     * @return
-     */
-    private String getNewToken(String timeStr, Long userId) {
-        String src = timeStr + userId + NumberUtil.genRandomNum(6);
-        return SystemUtil.genToken(src);
-    }
-
 
     @Override
     public AdminUser getUserDetailById(Long loginUserId) {
@@ -88,19 +56,16 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    public Boolean updatePassword(Long loginUserId, String originalPassword, String newPassword) {
+    public Boolean updatePassword(Long loginUserId, String originalPassword, String newPassword, String token) {
         AdminUser adminUser = adminUserMapper.selectByPrimaryKey(loginUserId);
-        //当前用户非空才可以进行更改
-        if (adminUser != null) {
-            //比较原密码是否正确
-            if (originalPassword.equals(adminUser.getLoginPassword())) {
-                //设置新密码并修改
-                adminUser.setLoginPassword(newPassword);
-                if (adminUserMapper.updateByPrimaryKeySelective(adminUser) > 0 && newBeeAdminUserTokenMapper.deleteByPrimaryKey(loginUserId) > 0) {
-                    //修改成功且清空当前token则返回true
-                    return true;
-                }
-            }
+        if (adminUser == null || !originalPassword.equals(adminUser.getLoginPassword())) {
+            return false;
+        }
+        adminUser.setLoginPassword(newPassword);
+        if (adminUserMapper.updateByPrimaryKeySelective(adminUser) > 0) {
+            // 修改密码后清除 Redis token，强制重新登录
+            redisTemplate.delete(LOGIN_TOKEN_KEY + token);
+            return true;
         }
         return false;
     }
@@ -108,21 +73,24 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     public Boolean updateName(Long loginUserId, String loginUserName, String nickName) {
         AdminUser adminUser = adminUserMapper.selectByPrimaryKey(loginUserId);
-        //当前用户非空才可以进行更改
-        if (adminUser != null) {
-            //设置新名称并修改
-            adminUser.setLoginUserName(loginUserName);
-            adminUser.setNickName(nickName);
-            if (adminUserMapper.updateByPrimaryKeySelective(adminUser) > 0) {
-                //修改成功则返回true
-                return true;
-            }
+        if (adminUser == null) {
+            return false;
         }
-        return false;
+        adminUser.setLoginUserName(loginUserName);
+        adminUser.setNickName(nickName);
+        return adminUserMapper.updateByPrimaryKeySelective(adminUser) > 0;
     }
 
     @Override
-    public Boolean logout(Long adminUserId) {
-        return newBeeAdminUserTokenMapper.deleteByPrimaryKey(adminUserId) > 0;
+    public Boolean logout(Long adminUserId, String token) {
+        return redisTemplate.delete(LOGIN_TOKEN_KEY + token);
+    }
+
+    /**
+     * 获取token值
+     */
+    private String getNewToken(String timeStr, Long userId) {
+        String src = timeStr + userId + NumberUtil.genRandomNum(6);
+        return SystemUtil.genToken(src);
     }
 }

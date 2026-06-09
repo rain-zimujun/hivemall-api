@@ -13,7 +13,7 @@ import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.dao.CarouselMapper;
 import ltd.newbee.mall.entity.Carousel;
 import ltd.newbee.mall.service.NewBeeMallCarouselService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,7 +82,7 @@ public class NewBeeMallCarouselServiceImpl implements NewBeeMallCarouselService 
         List<NewBeeMallIndexCarouselVO> newBeeMallIndexCarouselVOS = new ArrayList<>(number);
         List<Carousel> carousels = carouselMapper.findCarouselsByNum(number);
         if (!CollectionUtils.isEmpty(carousels)) {
-            newBeeMallIndexCarouselVOS = BeanUtil.copyList(carousels, NewBeeMallIndexCarouselVO.class);
+            newBeeMallIndexCarouselVOS = BeanUtil.copyToList(carousels, NewBeeMallIndexCarouselVO.class);
         }
         return newBeeMallIndexCarouselVOS;
     }

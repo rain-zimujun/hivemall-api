@@ -12,8 +12,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import ltd.newbee.mall.common.Constants;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.util.NewBeeMallUtils;
+import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,7 +47,7 @@ public class NewBeeAdminUploadAPI {
      */
     @RequestMapping(value = "/upload/file", method = RequestMethod.POST)
     @Operation(summary = "单图上传", description = "file Name \"file\"")
-    public Result upload(HttpServletRequest httpServletRequest, @RequestParam("file") MultipartFile file, @TokenToAdminUser AdminUserToken adminUser) throws URISyntaxException {
+    public Result upload(HttpServletRequest httpServletRequest, @RequestParam("file") MultipartFile file, @TokenToAdminUser AdminUser adminUser) throws URISyntaxException {
         logger.info("adminUser:{}", adminUser.toString());
         String fileName = file.getOriginalFilename();
         String suffixName = fileName.substring(fileName.lastIndexOf("."));
@@ -79,7 +79,7 @@ public class NewBeeAdminUploadAPI {
      */
     @RequestMapping(value = "/upload/files", method = RequestMethod.POST)
     @Operation(summary = "多图上传", description = "wangEditor图片上传")
-    public Result uploadV2(HttpServletRequest httpServletRequest, @TokenToAdminUser AdminUserToken adminUser) throws URISyntaxException {
+    public Result uploadV2(HttpServletRequest httpServletRequest, @TokenToAdminUser AdminUser adminUser) throws URISyntaxException {
         logger.info("adminUser:{}", adminUser.toString());
         List<MultipartFile> multipartFiles = new ArrayList<>(8);
         if (standardServletMultipartResolver.isMultipart(httpServletRequest)) {

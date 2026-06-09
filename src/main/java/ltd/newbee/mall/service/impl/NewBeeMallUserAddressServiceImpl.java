@@ -14,7 +14,7 @@ import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.dao.MallUserAddressMapper;
 import ltd.newbee.mall.entity.MallUserAddress;
 import ltd.newbee.mall.service.NewBeeMallUserAddressService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ public class NewBeeMallUserAddressServiceImpl implements NewBeeMallUserAddressSe
     @Override
     public List<NewBeeMallUserAddressVO> getMyAddresses(Long userId) {
         List<MallUserAddress> myAddressList = userAddressMapper.findMyAddressList(userId);
-        List<NewBeeMallUserAddressVO> newBeeMallUserAddressVOS = BeanUtil.copyList(myAddressList, NewBeeMallUserAddressVO.class);
+        List<NewBeeMallUserAddressVO> newBeeMallUserAddressVOS = BeanUtil.copyToList(myAddressList, NewBeeMallUserAddressVO.class);
         return newBeeMallUserAddressVOS;
     }
 

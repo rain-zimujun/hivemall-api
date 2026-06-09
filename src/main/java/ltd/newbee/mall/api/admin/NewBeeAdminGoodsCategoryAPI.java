@@ -17,11 +17,11 @@ import ltd.newbee.mall.api.admin.param.GoodsCategoryEditParam;
 import ltd.newbee.mall.common.NewBeeMallCategoryLevelEnum;
 import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.entity.GoodsCategory;
 import ltd.newbee.mall.service.NewBeeMallCategoryService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
+import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,7 +59,7 @@ public class NewBeeAdminGoodsCategoryAPI {
     public Result list(@RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize,
                        @RequestParam(required = false) @Parameter(description = "分类级别") Integer categoryLevel,
-                       @RequestParam(required = false) @Parameter(description = "上级分类的id") Long parentId, @TokenToAdminUser AdminUserToken adminUser) {
+                       @RequestParam(required = false) @Parameter(description = "上级分类的id") Long parentId, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10 || categoryLevel == null || categoryLevel < 0 || categoryLevel > 3 || parentId == null || parentId < 0) {
             return Result.fail("分页参数异常！");
@@ -78,7 +78,7 @@ public class NewBeeAdminGoodsCategoryAPI {
      */
     @RequestMapping(value = "/categories4Select", method = RequestMethod.GET)
     @Operation(summary = "商品分类列表", description = "用于三级分类联动效果制作")
-    public Result listForSelect(@RequestParam("categoryId") Long categoryId, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result listForSelect(@RequestParam("categoryId") Long categoryId, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (categoryId == null || categoryId < 1) {
             return Result.fail("缺少参数！");
@@ -113,7 +113,7 @@ public class NewBeeAdminGoodsCategoryAPI {
      */
     @RequestMapping(value = "/categories", method = RequestMethod.POST)
     @Operation(summary = "新增分类", description = "新增分类")
-    public Result save(@RequestBody @Valid GoodsCategoryAddParam goodsCategoryAddParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result save(@RequestBody @Valid GoodsCategoryAddParam goodsCategoryAddParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         GoodsCategory goodsCategory = new GoodsCategory();
         BeanUtil.copyProperties(goodsCategoryAddParam, goodsCategory);
@@ -131,7 +131,7 @@ public class NewBeeAdminGoodsCategoryAPI {
      */
     @RequestMapping(value = "/categories", method = RequestMethod.PUT)
     @Operation(summary = "修改分类信息", description = "修改分类信息")
-    public Result update(@RequestBody @Valid GoodsCategoryEditParam goodsCategoryEditParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result update(@RequestBody @Valid GoodsCategoryEditParam goodsCategoryEditParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         GoodsCategory goodsCategory = new GoodsCategory();
         BeanUtil.copyProperties(goodsCategoryEditParam, goodsCategory);
@@ -148,7 +148,7 @@ public class NewBeeAdminGoodsCategoryAPI {
      */
     @RequestMapping(value = "/categories/{id}", method = RequestMethod.GET)
     @Operation(summary = "获取单条分类信息", description = "根据id查询")
-    public Result info(@PathVariable("id") Long id, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result info(@PathVariable("id") Long id, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         GoodsCategory goodsCategory = newBeeMallCategoryService.getGoodsCategoryById(id);
         if (goodsCategory == null) {
@@ -162,7 +162,7 @@ public class NewBeeAdminGoodsCategoryAPI {
      */
     @RequestMapping(value = "/categories", method = RequestMethod.DELETE)
     @Operation(summary = "批量删除分类信息", description = "批量删除分类信息")
-    public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");

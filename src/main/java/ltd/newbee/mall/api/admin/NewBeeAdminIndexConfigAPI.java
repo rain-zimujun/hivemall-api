@@ -17,11 +17,11 @@ import ltd.newbee.mall.api.admin.param.IndexConfigEditParam;
 import ltd.newbee.mall.common.IndexConfigTypeEnum;
 import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
-import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.entity.IndexConfig;
 import ltd.newbee.mall.service.NewBeeMallIndexConfigService;
-import ltd.newbee.mall.util.BeanUtil;
+import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
+import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,7 +55,7 @@ public class NewBeeAdminIndexConfigAPI {
     @Operation(summary = "首页配置列表", description = "首页配置列表")
     public Result list(@RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize,
-                       @RequestParam(required = false) @Parameter(description = "1-搜索框热搜 2-搜索下拉框热搜 3-(首页)热销商品 4-(首页)新品上线 5-(首页)为你推荐") Integer configType, @TokenToAdminUser AdminUserToken adminUser) {
+                       @RequestParam(required = false) @Parameter(description = "1-搜索框热搜 2-搜索下拉框热搜 3-(首页)热销商品 4-(首页)新品上线 5-(首页)为你推荐") Integer configType, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
             return Result.fail("分页参数异常！");
@@ -77,7 +77,7 @@ public class NewBeeAdminIndexConfigAPI {
      */
     @RequestMapping(value = "/indexConfigs", method = RequestMethod.POST)
     @Operation(summary = "新增首页配置项", description = "新增首页配置项")
-    public Result save(@RequestBody @Valid IndexConfigAddParam indexConfigAddParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result save(@RequestBody @Valid IndexConfigAddParam indexConfigAddParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         IndexConfig indexConfig = new IndexConfig();
         BeanUtil.copyProperties(indexConfigAddParam, indexConfig);
@@ -95,7 +95,7 @@ public class NewBeeAdminIndexConfigAPI {
      */
     @RequestMapping(value = "/indexConfigs", method = RequestMethod.PUT)
     @Operation(summary = "修改首页配置项", description = "修改首页配置项")
-    public Result update(@RequestBody @Valid IndexConfigEditParam indexConfigEditParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result update(@RequestBody @Valid IndexConfigEditParam indexConfigEditParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         IndexConfig indexConfig = new IndexConfig();
         BeanUtil.copyProperties(indexConfigEditParam, indexConfig);
@@ -112,7 +112,7 @@ public class NewBeeAdminIndexConfigAPI {
      */
     @RequestMapping(value = "/indexConfigs/{id}", method = RequestMethod.GET)
     @Operation(summary = "获取单条首页配置项信息", description = "根据id查询")
-    public Result info(@PathVariable("id") Long id, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result info(@PathVariable("id") Long id, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         IndexConfig config = newBeeMallIndexConfigService.getIndexConfigById(id);
         if (config == null) {
@@ -126,7 +126,7 @@ public class NewBeeAdminIndexConfigAPI {
      */
     @RequestMapping(value = "/indexConfigs", method = RequestMethod.DELETE)
     @Operation(summary = "批量删除首页配置项信息", description = "批量删除首页配置项信息")
-    public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
+    public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUser adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");

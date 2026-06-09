@@ -24,6 +24,11 @@
 /nbdist/
 /.nb-gradle/
 
+### Local sensitive config ###
+application-local.yml
+
 ### Project docs (keep architecture doc, ignore AI snapshot & personal plan) ###
 docs/项目快照-AI版.md
 docs/升级计划书-简历级改造.md
+docs/二次开发记录.md
+docs/拦截器体系设计.md

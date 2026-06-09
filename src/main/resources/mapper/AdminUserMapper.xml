@@ -17,6 +17,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
         <result column="locked" jdbcType="TINYINT" property="locked" />
     </resultMap>
     <sql id="Base_Column_List">
+        <!-- 列字段列表，供其他 SQL 引用 -->
         admin_user_id, login_user_name, login_password, nick_name, locked
     </sql>
 

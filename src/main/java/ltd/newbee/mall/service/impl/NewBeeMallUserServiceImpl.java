@@ -1,28 +1,27 @@
-/**
- * 严肃声明：
- * 开源版本请务必保留此注释头信息，若删除我方将保留所有法律责任追究！
- * 本软件已申请软件著作权，受国家版权局知识产权以及国家计算机软件著作权保护！
- * 可正常分享和学习源码，不得用于违法犯罪活动，违者必究！
- * Copyright (c) 2019-2021 十三 all rights reserved.
- * 版权所有，侵权必究！
- */
 package ltd.newbee.mall.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.bean.copier.CopyOptions;
+import ltd.newbee.mall.api.mall.dto.MallUserDTO;
 import ltd.newbee.mall.api.mall.param.MallUserUpdateParam;
 import ltd.newbee.mall.common.Constants;
 import ltd.newbee.mall.common.NewBeeMallException;
 import ltd.newbee.mall.common.ServiceResultEnum;
 import ltd.newbee.mall.dao.MallUserMapper;
-import ltd.newbee.mall.dao.NewBeeMallUserTokenMapper;
 import ltd.newbee.mall.entity.MallUser;
-import ltd.newbee.mall.entity.MallUserToken;
 import ltd.newbee.mall.service.NewBeeMallUserService;
 import ltd.newbee.mall.util.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import static ltd.newbee.mall.common.RedisConstants.MALL_TOKEN_KEY;
+import static ltd.newbee.mall.common.RedisConstants.TOKEN_EXPIRE_HOURS;
 
 @Service
 public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
@@ -30,7 +29,7 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
     @Autowired
     private MallUserMapper mallUserMapper;
     @Autowired
-    private NewBeeMallUserTokenMapper newBeeMallUserTokenMapper;
+    private StringRedisTemplate redisTemplate;
 
     @Override
     public String register(String loginName, String password) {
@@ -56,49 +55,18 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
             if (user.getLockedFlag() == 1) {
                 return ServiceResultEnum.LOGIN_USER_LOCKED_ERROR.getResult();
             }
-            //登录后即执行修改token的操作
+            // 生成 token 并存入 Redis Hash
             String token = getNewToken(System.currentTimeMillis() + "", user.getUserId());
-            MallUserToken mallUserToken = newBeeMallUserTokenMapper.selectByPrimaryKey(user.getUserId());
-            //当前时间
-            Date now = new Date();
-            //过期时间
-            Date expireTime = new Date(now.getTime() + 2 * 24 * 3600 * 1000);//过期时间 48 小时
-            if (mallUserToken == null) {
-                mallUserToken = new MallUserToken();
-                mallUserToken.setUserId(user.getUserId());
-                mallUserToken.setToken(token);
-                mallUserToken.setUpdateTime(now);
-                mallUserToken.setExpireTime(expireTime);
-                //新增一条token数据
-                if (newBeeMallUserTokenMapper.insertSelective(mallUserToken) > 0) {
-                    //新增成功后返回
-                    return token;
-                }
-            } else {
-                mallUserToken.setToken(token);
-                mallUserToken.setUpdateTime(now);
-                mallUserToken.setExpireTime(expireTime);
-                //更新
-                if (newBeeMallUserTokenMapper.updateByPrimaryKeySelective(mallUserToken) > 0) {
-                    //修改成功后返回
-                    return token;
-                }
-            }
-
+            MallUserDTO userDTO = BeanUtil.copyProperties(user, MallUserDTO.class);
+            Map<String, Object> userMap = BeanUtil.beanToMap(userDTO, new HashMap<>(),
+                    CopyOptions.create()
+                            .setIgnoreNullValue(true)
+                            .setFieldValueEditor((fieldName, value) -> value.toString()));
+            redisTemplate.opsForHash().putAll(MALL_TOKEN_KEY + token, userMap);
+            redisTemplate.expire(MALL_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+            return token;
         }
         return ServiceResultEnum.LOGIN_ERROR.getResult();
-    }
-
-    /**
-     * 获取token值
-     *
-     * @param timeStr
-     * @param userId
-     * @return
-     */
-    private String getNewToken(String timeStr, Long userId) {
-        String src = timeStr + userId + NumberUtil.genRandomNum(4);
-        return SystemUtil.genToken(src);
     }
 
     @Override
@@ -108,29 +76,25 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
             NewBeeMallException.fail(ServiceResultEnum.DATA_NOT_EXIST.getResult());
         }
         user.setNickName(mallUser.getNickName());
-        //user.setPasswordMd5(mallUser.getPasswordMd5());
         //若密码为空字符，则表明用户不打算修改密码，使用原密码保存
         if (!MD5Util.MD5Encode("", "UTF-8").equals(mallUser.getPasswordMd5())){
             user.setPasswordMd5(mallUser.getPasswordMd5());
         }
         user.setIntroduceSign(mallUser.getIntroduceSign());
-        if (mallUserMapper.updateByPrimaryKeySelective(user) > 0) {
-            return true;
-        }
-        return false;
+        return mallUserMapper.updateByPrimaryKeySelective(user) > 0;
     }
 
     @Override
-    public Boolean logout(Long userId) {
-        return newBeeMallUserTokenMapper.deleteByPrimaryKey(userId) > 0;
+    public Boolean logout(Long userId, String token) {
+        redisTemplate.delete(MALL_TOKEN_KEY + token);
+        return true;
     }
 
     @Override
     public PageResult getNewBeeMallUsersPage(PageQueryUtil pageUtil) {
         List<MallUser> mallUsers = mallUserMapper.findMallUserList(pageUtil);
         int total = mallUserMapper.getTotalMallUsers(pageUtil);
-        PageResult pageResult = new PageResult(mallUsers, total, pageUtil.getLimit(), pageUtil.getPage());
-        return pageResult;
+        return new PageResult(mallUsers, total, pageUtil.getLimit(), pageUtil.getPage());
     }
 
     @Override
@@ -139,5 +103,13 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
             return false;
         }
         return mallUserMapper.lockUserBatch(ids, lockStatus) > 0;
+    }
+
+    /**
+     * 获取token值
+     */
+    private String getNewToken(String timeStr, Long userId) {
+        String src = timeStr + userId + NumberUtil.genRandomNum(4);
+        return SystemUtil.genToken(src);
     }
 }
