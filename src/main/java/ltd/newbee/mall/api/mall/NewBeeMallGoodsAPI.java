@@ -73,7 +73,7 @@ public class NewBeeMallGoodsAPI {
         params.put("goodsSellStatus", Constants.SELL_STATUS_UP);
         //封装商品数据
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallGoodsService.searchNewBeeMallGoods(pageUtil));
+        return Result.ok(newBeeMallGoodsService.searchNewBeeMallGoods(pageUtil));
     }
 
     @GetMapping("/goods/detail/{goodsId}")
@@ -81,7 +81,7 @@ public class NewBeeMallGoodsAPI {
     public Result<NewBeeMallGoodsDetailVO> goodsDetail(@Parameter(description = "商品id") @PathVariable("goodsId") Long goodsId, @TokenToMallUser MallUser loginMallUser) {
         logger.info("goods detail api,goodsId={},userId={}", goodsId, loginMallUser.getUserId());
         if (goodsId < 1) {
-            return ResultGenerator.genFailResult("参数异常");
+            return Result.fail("参数异常");
         }
         NewBeeMallGoods goods = newBeeMallGoodsService.getNewBeeMallGoodsById(goodsId);
         if (Constants.SELL_STATUS_UP != goods.getGoodsSellStatus()) {
@@ -90,7 +90,7 @@ public class NewBeeMallGoodsAPI {
         NewBeeMallGoodsDetailVO goodsDetailVO = new NewBeeMallGoodsDetailVO();
         BeanUtil.copyProperties(goods, goodsDetailVO);
         goodsDetailVO.setGoodsCarouselList(goods.getGoodsCarousel().split(","));
-        return ResultGenerator.genSuccessResult(goodsDetailVO);
+        return Result.ok(goodsDetailVO);
     }
 
 }

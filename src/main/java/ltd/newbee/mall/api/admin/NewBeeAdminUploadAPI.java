@@ -15,7 +15,6 @@ import ltd.newbee.mall.config.annotation.TokenToAdminUser;
 import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.util.NewBeeMallUtils;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,12 +67,10 @@ public class NewBeeAdminUploadAPI {
                 }
             }
             file.transferTo(destFile);
-            Result resultSuccess = ResultGenerator.genSuccessResult();
-            resultSuccess.setData(NewBeeMallUtils.getHost(new URI(httpServletRequest.getRequestURL() + "")) + "/upload/" + newFileName);
-            return resultSuccess;
+            return Result.ok(NewBeeMallUtils.getHost(new URI(httpServletRequest.getRequestURL() + "")) + "/upload/" + newFileName);
         } catch (IOException e) {
             e.printStackTrace();
-            return ResultGenerator.genFailResult("文件上传失败");
+            return Result.fail("文件上传失败");
         }
     }
 
@@ -91,7 +88,7 @@ public class NewBeeAdminUploadAPI {
             int total = 0;
             while (iter.hasNext()) {
                 if (total > 5) {
-                    return ResultGenerator.genFailResult("最多上传5张图片");
+                    return Result.fail("最多上传5张图片");
                 }
                 total += 1;
                 MultipartFile file = multiRequest.getFile(iter.next());
@@ -99,10 +96,10 @@ public class NewBeeAdminUploadAPI {
             }
         }
         if (CollectionUtils.isEmpty(multipartFiles)) {
-            return ResultGenerator.genFailResult("参数异常");
+            return Result.fail("参数异常");
         }
         if (multipartFiles != null && multipartFiles.size() > 5) {
-            return ResultGenerator.genFailResult("最多上传5张图片");
+            return Result.fail("最多上传5张图片");
         }
         List<String> fileNames = new ArrayList(multipartFiles.size());
         for (int i = 0; i < multipartFiles.size(); i++) {
@@ -127,12 +124,10 @@ public class NewBeeAdminUploadAPI {
                 fileNames.add(NewBeeMallUtils.getHost(new URI(httpServletRequest.getRequestURL() + "")) + "/upload/" + newFileName);
             } catch (IOException e) {
                 e.printStackTrace();
-                return ResultGenerator.genFailResult("文件上传失败");
+                return Result.fail("文件上传失败");
             }
         }
-        Result resultSuccess = ResultGenerator.genSuccessResult();
-        resultSuccess.setData(fileNames);
-        return resultSuccess;
+        return Result.ok(fileNames);
     }
 
 }

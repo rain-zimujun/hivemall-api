@@ -19,7 +19,6 @@ import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.service.AdminUserService;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
@@ -54,12 +53,10 @@ public class NewBeeAdminManageUserAPI {
 
         //登录成功
         if (StringUtils.hasText(loginResult) && loginResult.length() == Constants.TOKEN_LENGTH) {
-            Result result = ResultGenerator.genSuccessResult();
-            result.setData(loginResult);
-            return result;
+            return Result.ok(loginResult);
         }
         //登录失败
-        return ResultGenerator.genFailResult(loginResult);
+        return Result.fail(loginResult);
     }
 
     @RequestMapping(value = "/adminUser/profile", method = RequestMethod.GET)
@@ -68,20 +65,18 @@ public class NewBeeAdminManageUserAPI {
         AdminUser adminUserEntity = adminUserService.getUserDetailById(adminUser.getAdminUserId());
         if (adminUserEntity != null) {
             adminUserEntity.setLoginPassword("******");
-            Result result = ResultGenerator.genSuccessResult();
-            result.setData(adminUserEntity);
-            return result;
+            return Result.ok(adminUserEntity);
         }
-        return ResultGenerator.genFailResult(ServiceResultEnum.DATA_NOT_EXIST.getResult());
+        return Result.fail(ServiceResultEnum.DATA_NOT_EXIST.getResult());
     }
 
     @RequestMapping(value = "/adminUser/password", method = RequestMethod.PUT)
     public Result passwordUpdate(@RequestBody @Valid UpdateAdminPasswordParam adminPasswordParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (adminUserService.updatePassword(adminUser.getAdminUserId(), adminPasswordParam.getOriginalPassword(), adminPasswordParam.getNewPassword())) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(ServiceResultEnum.DB_ERROR.getResult());
+            return Result.fail(ServiceResultEnum.DB_ERROR.getResult());
         }
     }
 
@@ -89,9 +84,9 @@ public class NewBeeAdminManageUserAPI {
     public Result nameUpdate(@RequestBody @Valid UpdateAdminNameParam adminNameParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (adminUserService.updateName(adminUser.getAdminUserId(), adminNameParam.getLoginUserName(), adminNameParam.getNickName())) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(ServiceResultEnum.DB_ERROR.getResult());
+            return Result.fail(ServiceResultEnum.DB_ERROR.getResult());
         }
     }
 
@@ -99,7 +94,7 @@ public class NewBeeAdminManageUserAPI {
     public Result logout(@TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         adminUserService.logout(adminUser.getAdminUserId());
-        return ResultGenerator.genSuccessResult();
+        return Result.ok();
     }
 
 }

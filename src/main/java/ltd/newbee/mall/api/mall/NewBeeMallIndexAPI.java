@@ -18,7 +18,6 @@ import ltd.newbee.mall.api.mall.vo.NewBeeMallIndexConfigGoodsVO;
 import ltd.newbee.mall.service.NewBeeMallCarouselService;
 import ltd.newbee.mall.service.NewBeeMallIndexConfigService;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -49,6 +48,6 @@ public class NewBeeMallIndexAPI {
         indexInfoVO.setHotGoodses(hotGoodses);
         indexInfoVO.setNewGoodses(newGoodses);
         indexInfoVO.setRecommendGoodses(recommendGoodses);
-        return ResultGenerator.genSuccessResult(indexInfoVO);
+        return Result.ok(indexInfoVO);
     }
 }

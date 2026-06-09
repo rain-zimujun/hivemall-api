@@ -23,7 +23,6 @@ import ltd.newbee.mall.service.NewBeeMallCategoryService;
 import ltd.newbee.mall.util.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.CollectionUtils;
@@ -63,7 +62,7 @@ public class NewBeeAdminGoodsCategoryAPI {
                        @RequestParam(required = false) @Parameter(description = "上级分类的id") Long parentId, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10 || categoryLevel == null || categoryLevel < 0 || categoryLevel > 3 || parentId == null || parentId < 0) {
-            return ResultGenerator.genFailResult("分页参数异常！");
+            return Result.fail("分页参数异常！");
         }
         Map params = new HashMap(8);
         params.put("page", pageNumber);
@@ -71,7 +70,7 @@ public class NewBeeAdminGoodsCategoryAPI {
         params.put("categoryLevel", categoryLevel);
         params.put("parentId", parentId);
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallCategoryService.getCategorisPage(pageUtil));
+        return Result.ok(newBeeMallCategoryService.getCategorisPage(pageUtil));
     }
 
     /**
@@ -82,12 +81,12 @@ public class NewBeeAdminGoodsCategoryAPI {
     public Result listForSelect(@RequestParam("categoryId") Long categoryId, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (categoryId == null || categoryId < 1) {
-            return ResultGenerator.genFailResult("缺少参数！");
+            return Result.fail("缺少参数！");
         }
         GoodsCategory category = newBeeMallCategoryService.getGoodsCategoryById(categoryId);
         //既不是一级分类也不是二级分类则为不返回数据
         if (category == null || category.getCategoryLevel() == NewBeeMallCategoryLevelEnum.LEVEL_THREE.getLevel()) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         Map categoryResult = new HashMap(4);
         if (category.getCategoryLevel() == NewBeeMallCategoryLevelEnum.LEVEL_ONE.getLevel()) {
@@ -106,7 +105,7 @@ public class NewBeeAdminGoodsCategoryAPI {
             List<GoodsCategory> thirdLevelCategories = newBeeMallCategoryService.selectByLevelAndParentIdsAndNumber(Collections.singletonList(categoryId), NewBeeMallCategoryLevelEnum.LEVEL_THREE.getLevel());
             categoryResult.put("thirdLevelCategories", thirdLevelCategories);
         }
-        return ResultGenerator.genSuccessResult(categoryResult);
+        return Result.ok(categoryResult);
     }
 
     /**
@@ -120,9 +119,9 @@ public class NewBeeAdminGoodsCategoryAPI {
         BeanUtil.copyProperties(goodsCategoryAddParam, goodsCategory);
         String result = newBeeMallCategoryService.saveCategory(goodsCategory);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -138,9 +137,9 @@ public class NewBeeAdminGoodsCategoryAPI {
         BeanUtil.copyProperties(goodsCategoryEditParam, goodsCategory);
         String result = newBeeMallCategoryService.updateGoodsCategory(goodsCategory);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -153,9 +152,9 @@ public class NewBeeAdminGoodsCategoryAPI {
         logger.info("adminUser:{}", adminUser.toString());
         GoodsCategory goodsCategory = newBeeMallCategoryService.getGoodsCategoryById(id);
         if (goodsCategory == null) {
-            return ResultGenerator.genFailResult("未查询到数据");
+            return Result.fail("未查询到数据");
         }
-        return ResultGenerator.genSuccessResult(goodsCategory);
+        return Result.ok(goodsCategory);
     }
 
     /**
@@ -166,12 +165,12 @@ public class NewBeeAdminGoodsCategoryAPI {
     public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         if (newBeeMallCategoryService.deleteBatch(batchIdParam.getIds())) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult("删除失败");
+            return Result.fail("删除失败");
         }
     }
 }

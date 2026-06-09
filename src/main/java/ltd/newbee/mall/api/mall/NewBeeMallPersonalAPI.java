@@ -43,7 +43,7 @@ public class NewBeeMallPersonalAPI {
     @Operation(summary = "登录接口", description = "返回token")
     public Result<String> login(@RequestBody @Valid MallUserLoginParam mallUserLoginParam) {
         if (!NumberUtil.isPhone(mallUserLoginParam.getLoginName())){
-            return ResultGenerator.genFailResult(ServiceResultEnum.LOGIN_NAME_IS_NOT_PHONE.getResult());
+            return Result.fail(ServiceResultEnum.LOGIN_NAME_IS_NOT_PHONE.getResult());
         }
         String loginResult = newBeeMallUserService.login(mallUserLoginParam.getLoginName(), mallUserLoginParam.getPasswordMd5());
 
@@ -51,12 +51,10 @@ public class NewBeeMallPersonalAPI {
 
         //登录成功
         if (StringUtils.hasText(loginResult) && loginResult.length() == Constants.TOKEN_LENGTH) {
-            Result result = ResultGenerator.genSuccessResult();
-            result.setData(loginResult);
-            return result;
+            return Result.ok(loginResult);
         }
         //登录失败
-        return ResultGenerator.genFailResult(loginResult);
+        return Result.fail(loginResult);
     }
 
 
@@ -69,10 +67,10 @@ public class NewBeeMallPersonalAPI {
 
         //登出成功
         if (logoutResult) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //登出失败
-        return ResultGenerator.genFailResult("logout error");
+        return Result.fail("logout error");
     }
 
 
@@ -80,7 +78,7 @@ public class NewBeeMallPersonalAPI {
     @Operation(summary = "用户注册")
     public Result register(@RequestBody @Valid MallUserRegisterParam mallUserRegisterParam) {
         if (!NumberUtil.isPhone(mallUserRegisterParam.getLoginName())){
-            return ResultGenerator.genFailResult(ServiceResultEnum.LOGIN_NAME_IS_NOT_PHONE.getResult());
+            return Result.fail(ServiceResultEnum.LOGIN_NAME_IS_NOT_PHONE.getResult());
         }
         String registerResult = newBeeMallUserService.register(mallUserRegisterParam.getLoginName(), mallUserRegisterParam.getPassword());
 
@@ -88,10 +86,10 @@ public class NewBeeMallPersonalAPI {
 
         //注册成功
         if (ServiceResultEnum.SUCCESS.getResult().equals(registerResult)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //注册失败
-        return ResultGenerator.genFailResult(registerResult);
+        return Result.fail(registerResult);
     }
 
     @PutMapping("/user/info")
@@ -100,12 +98,10 @@ public class NewBeeMallPersonalAPI {
         Boolean flag = newBeeMallUserService.updateUserInfo(mallUserUpdateParam, loginMallUser.getUserId());
         if (flag) {
             //返回成功
-            Result result = ResultGenerator.genSuccessResult();
-            return result;
+            return Result.ok();
         } else {
             //返回失败
-            Result result = ResultGenerator.genFailResult("修改失败");
-            return result;
+            return Result.fail("修改失败");
         }
     }
 
@@ -115,6 +111,6 @@ public class NewBeeMallPersonalAPI {
         //已登录则直接返回
         NewBeeMallUserVO mallUserVO = new NewBeeMallUserVO();
         BeanUtil.copyProperties(loginMallUser, mallUserVO);
-        return ResultGenerator.genSuccessResult(mallUserVO);
+        return Result.ok(mallUserVO);
     }
 }

@@ -22,7 +22,6 @@ import ltd.newbee.mall.service.NewBeeMallCarouselService;
 import ltd.newbee.mall.util.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -57,13 +56,13 @@ public class NewBeeAdminCarouselAPI {
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
-            return ResultGenerator.genFailResult("分页参数异常！");
+            return Result.fail("分页参数异常！");
         }
         Map params = new HashMap(4);
         params.put("page", pageNumber);
         params.put("limit", pageSize);
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallCarouselService.getCarouselPage(pageUtil));
+        return Result.ok(newBeeMallCarouselService.getCarouselPage(pageUtil));
     }
 
     /**
@@ -77,9 +76,9 @@ public class NewBeeAdminCarouselAPI {
         BeanUtil.copyProperties(carouselAddParam, carousel);
         String result = newBeeMallCarouselService.saveCarousel(carousel);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -95,9 +94,9 @@ public class NewBeeAdminCarouselAPI {
         BeanUtil.copyProperties(carouselEditParam, carousel);
         String result = newBeeMallCarouselService.updateCarousel(carousel);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -110,9 +109,9 @@ public class NewBeeAdminCarouselAPI {
         logger.info("adminUser:{}", adminUser.toString());
         Carousel carousel = newBeeMallCarouselService.getCarouselById(id);
         if (carousel == null) {
-            return ResultGenerator.genFailResult(ServiceResultEnum.DATA_NOT_EXIST.getResult());
+            return Result.fail(ServiceResultEnum.DATA_NOT_EXIST.getResult());
         }
-        return ResultGenerator.genSuccessResult(carousel);
+        return Result.ok(carousel);
     }
 
     /**
@@ -123,12 +122,12 @@ public class NewBeeAdminCarouselAPI {
     public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         if (newBeeMallCarouselService.deleteBatch(batchIdParam.getIds())) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult("删除失败");
+            return Result.fail("删除失败");
         }
     }
 

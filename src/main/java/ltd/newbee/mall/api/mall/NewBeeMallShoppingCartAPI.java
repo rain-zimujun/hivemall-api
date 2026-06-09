@@ -23,7 +23,6 @@ import ltd.newbee.mall.service.NewBeeMallShoppingCartService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -54,13 +53,13 @@ public class NewBeeMallShoppingCartAPI {
         params.put("limit", Constants.SHOPPING_CART_PAGE_LIMIT);
         //封装分页请求参数
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallShoppingCartService.getMyShoppingCartItems(pageUtil));
+        return Result.ok(newBeeMallShoppingCartService.getMyShoppingCartItems(pageUtil));
     }
 
     @GetMapping("/shop-cart")
     @Operation(summary = "购物车列表(网页移动端不分页)", description = "")
     public Result<List<NewBeeMallShoppingCartItemVO>> cartItemList(@TokenToMallUser MallUser loginMallUser) {
-        return ResultGenerator.genSuccessResult(newBeeMallShoppingCartService.getMyShoppingCartItems(loginMallUser.getUserId()));
+        return Result.ok(newBeeMallShoppingCartService.getMyShoppingCartItems(loginMallUser.getUserId()));
     }
 
     @PostMapping("/shop-cart")
@@ -70,10 +69,10 @@ public class NewBeeMallShoppingCartAPI {
         String saveResult = newBeeMallShoppingCartService.saveNewBeeMallCartItem(saveCartItemParam, loginMallUser.getUserId());
         //添加成功
         if (ServiceResultEnum.SUCCESS.getResult().equals(saveResult)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //添加失败
-        return ResultGenerator.genFailResult(saveResult);
+        return Result.fail(saveResult);
     }
 
     @PutMapping("/shop-cart")
@@ -83,10 +82,10 @@ public class NewBeeMallShoppingCartAPI {
         String updateResult = newBeeMallShoppingCartService.updateNewBeeMallCartItem(updateCartItemParam, loginMallUser.getUserId());
         //修改成功
         if (ServiceResultEnum.SUCCESS.getResult().equals(updateResult)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //修改失败
-        return ResultGenerator.genFailResult(updateResult);
+        return Result.fail(updateResult);
     }
 
     @DeleteMapping("/shop-cart/{newBeeMallShoppingCartItemId}")
@@ -95,15 +94,15 @@ public class NewBeeMallShoppingCartAPI {
                                                    @TokenToMallUser MallUser loginMallUser) {
         NewBeeMallShoppingCartItem newBeeMallCartItemById = newBeeMallShoppingCartService.getNewBeeMallCartItemById(newBeeMallShoppingCartItemId);
         if (!loginMallUser.getUserId().equals(newBeeMallCartItemById.getUserId())) {
-            return ResultGenerator.genFailResult(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
+            return Result.fail(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
         }
         Boolean deleteResult = newBeeMallShoppingCartService.deleteById(newBeeMallShoppingCartItemId,loginMallUser.getUserId());
         //删除成功
         if (deleteResult) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //删除失败
-        return ResultGenerator.genFailResult(ServiceResultEnum.OPERATE_ERROR.getResult());
+        return Result.fail(ServiceResultEnum.OPERATE_ERROR.getResult());
     }
 
     @GetMapping("/shop-cart/settle")
@@ -126,6 +125,6 @@ public class NewBeeMallShoppingCartAPI {
                 NewBeeMallException.fail("价格异常");
             }
         }
-        return ResultGenerator.genSuccessResult(itemsForSettle);
+        return Result.ok(itemsForSettle);
     }
 }

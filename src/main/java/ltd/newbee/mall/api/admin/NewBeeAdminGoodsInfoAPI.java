@@ -25,7 +25,6 @@ import ltd.newbee.mall.service.NewBeeMallGoodsService;
 import ltd.newbee.mall.util.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
@@ -65,7 +64,7 @@ public class NewBeeAdminGoodsInfoAPI {
                        @RequestParam(required = false) @Parameter(description = "上架状态 0-上架 1-下架") Integer goodsSellStatus, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
-            return ResultGenerator.genFailResult("分页参数异常！");
+            return Result.fail("分页参数异常！");
         }
         Map params = new HashMap(8);
         params.put("page", pageNumber);
@@ -77,7 +76,7 @@ public class NewBeeAdminGoodsInfoAPI {
             params.put("goodsSellStatus", goodsSellStatus);
         }
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallGoodsService.getNewBeeMallGoodsPage(pageUtil));
+        return Result.ok(newBeeMallGoodsService.getNewBeeMallGoodsPage(pageUtil));
     }
 
     /**
@@ -91,9 +90,9 @@ public class NewBeeAdminGoodsInfoAPI {
         BeanUtil.copyProperties(goodsAddParam, newBeeMallGoods);
         String result = newBeeMallGoodsService.saveNewBeeMallGoods(newBeeMallGoods);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -109,9 +108,9 @@ public class NewBeeAdminGoodsInfoAPI {
         BeanUtil.copyProperties(goodsEditParam, newBeeMallGoods);
         String result = newBeeMallGoodsService.updateNewBeeMallGoods(newBeeMallGoods);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -125,7 +124,7 @@ public class NewBeeAdminGoodsInfoAPI {
         Map goodsInfo = new HashMap(8);
         NewBeeMallGoods goods = newBeeMallGoodsService.getNewBeeMallGoodsById(id);
         if (goods == null) {
-            return ResultGenerator.genFailResult(ServiceResultEnum.DATA_NOT_EXIST.getResult());
+            return Result.fail(ServiceResultEnum.DATA_NOT_EXIST.getResult());
         }
         goodsInfo.put("goods", goods);
         GoodsCategory thirdCategory;
@@ -143,7 +142,7 @@ public class NewBeeAdminGoodsInfoAPI {
                 }
             }
         }
-        return ResultGenerator.genSuccessResult(goodsInfo);
+        return Result.ok(goodsInfo);
     }
 
     /**
@@ -154,15 +153,15 @@ public class NewBeeAdminGoodsInfoAPI {
     public Result delete(@RequestBody BatchIdParam batchIdParam, @PathVariable("sellStatus") int sellStatus, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         if (sellStatus != Constants.SELL_STATUS_UP && sellStatus != Constants.SELL_STATUS_DOWN) {
-            return ResultGenerator.genFailResult("状态异常！");
+            return Result.fail("状态异常！");
         }
         if (newBeeMallGoodsService.batchUpdateSellStatus(batchIdParam.getIds(), sellStatus)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult("修改失败");
+            return Result.fail("修改失败");
         }
     }
 

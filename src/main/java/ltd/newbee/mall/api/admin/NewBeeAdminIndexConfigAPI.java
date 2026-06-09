@@ -23,7 +23,6 @@ import ltd.newbee.mall.service.NewBeeMallIndexConfigService;
 import ltd.newbee.mall.util.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -59,18 +58,18 @@ public class NewBeeAdminIndexConfigAPI {
                        @RequestParam(required = false) @Parameter(description = "1-搜索框热搜 2-搜索下拉框热搜 3-(首页)热销商品 4-(首页)新品上线 5-(首页)为你推荐") Integer configType, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
-            return ResultGenerator.genFailResult("分页参数异常！");
+            return Result.fail("分页参数异常！");
         }
         IndexConfigTypeEnum indexConfigTypeEnum = IndexConfigTypeEnum.getIndexConfigTypeEnumByType(configType);
         if (indexConfigTypeEnum.equals(IndexConfigTypeEnum.DEFAULT)) {
-            return ResultGenerator.genFailResult("非法参数！");
+            return Result.fail("非法参数！");
         }
         Map params = new HashMap(8);
         params.put("page", pageNumber);
         params.put("limit", pageSize);
         params.put("configType", configType);
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallIndexConfigService.getConfigsPage(pageUtil));
+        return Result.ok(newBeeMallIndexConfigService.getConfigsPage(pageUtil));
     }
 
     /**
@@ -84,9 +83,9 @@ public class NewBeeAdminIndexConfigAPI {
         BeanUtil.copyProperties(indexConfigAddParam, indexConfig);
         String result = newBeeMallIndexConfigService.saveIndexConfig(indexConfig);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -102,9 +101,9 @@ public class NewBeeAdminIndexConfigAPI {
         BeanUtil.copyProperties(indexConfigEditParam, indexConfig);
         String result = newBeeMallIndexConfigService.updateIndexConfig(indexConfig);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -117,9 +116,9 @@ public class NewBeeAdminIndexConfigAPI {
         logger.info("adminUser:{}", adminUser.toString());
         IndexConfig config = newBeeMallIndexConfigService.getIndexConfigById(id);
         if (config == null) {
-            return ResultGenerator.genFailResult("未查询到数据");
+            return Result.fail("未查询到数据");
         }
-        return ResultGenerator.genSuccessResult(config);
+        return Result.ok(config);
     }
 
     /**
@@ -130,12 +129,12 @@ public class NewBeeAdminIndexConfigAPI {
     public Result delete(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         if (newBeeMallIndexConfigService.deleteBatch(batchIdParam.getIds())) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult("删除失败");
+            return Result.fail("删除失败");
         }
     }
 

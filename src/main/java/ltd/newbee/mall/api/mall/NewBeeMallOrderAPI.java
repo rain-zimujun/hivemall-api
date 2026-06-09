@@ -27,7 +27,6 @@ import ltd.newbee.mall.service.NewBeeMallUserAddressService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -74,21 +73,19 @@ public class NewBeeMallOrderAPI {
             }
             MallUserAddress address = newBeeMallUserAddressService.getMallUserAddressById(saveOrderParam.getAddressId());
             if (!loginMallUser.getUserId().equals(address.getUserId())) {
-                return ResultGenerator.genFailResult(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
+                return Result.fail(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
             }
             //保存订单并返回订单号
             String saveOrderResult = newBeeMallOrderService.saveOrder(loginMallUser, address, itemsForSave);
-            Result result = ResultGenerator.genSuccessResult();
-            result.setData(saveOrderResult);
-            return result;
+            return Result.ok(saveOrderResult);
         }
-        return ResultGenerator.genFailResult("生成订单失败");
+        return Result.fail("生成订单失败");
     }
 
     @GetMapping("/order/{orderNo}")
     @Operation(summary = "订单详情接口", description = "传参为订单号")
     public Result<NewBeeMallOrderDetailVO> orderDetailPage(@Parameter(description = "订单号") @PathVariable("orderNo") String orderNo, @TokenToMallUser MallUser loginMallUser) {
-        return ResultGenerator.genSuccessResult(newBeeMallOrderService.getOrderDetailByOrderNo(orderNo, loginMallUser.getUserId()));
+        return Result.ok(newBeeMallOrderService.getOrderDetailByOrderNo(orderNo, loginMallUser.getUserId()));
     }
 
     @GetMapping("/order")
@@ -106,7 +103,7 @@ public class NewBeeMallOrderAPI {
         params.put("limit", Constants.ORDER_SEARCH_PAGE_LIMIT);
         //封装分页请求参数
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallOrderService.getMyOrders(pageUtil));
+        return Result.ok(newBeeMallOrderService.getMyOrders(pageUtil));
     }
 
     @PutMapping("/order/{orderNo}/cancel")
@@ -114,9 +111,9 @@ public class NewBeeMallOrderAPI {
     public Result cancelOrder(@Parameter(description = "订单号") @PathVariable("orderNo") String orderNo, @TokenToMallUser MallUser loginMallUser) {
         String cancelOrderResult = newBeeMallOrderService.cancelOrder(orderNo, loginMallUser.getUserId());
         if (ServiceResultEnum.SUCCESS.getResult().equals(cancelOrderResult)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(cancelOrderResult);
+            return Result.fail(cancelOrderResult);
         }
     }
 
@@ -125,9 +122,9 @@ public class NewBeeMallOrderAPI {
     public Result finishOrder(@Parameter(description = "订单号") @PathVariable("orderNo") String orderNo, @TokenToMallUser MallUser loginMallUser) {
         String finishOrderResult = newBeeMallOrderService.finishOrder(orderNo, loginMallUser.getUserId());
         if (ServiceResultEnum.SUCCESS.getResult().equals(finishOrderResult)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(finishOrderResult);
+            return Result.fail(finishOrderResult);
         }
     }
 
@@ -136,9 +133,9 @@ public class NewBeeMallOrderAPI {
     public Result paySuccess(@Parameter(description = "订单号") @RequestParam("orderNo") String orderNo, @Parameter(description = "支付方式") @RequestParam("payType") int payType) {
         String payResult = newBeeMallOrderService.paySuccess(orderNo, payType);
         if (ServiceResultEnum.SUCCESS.getResult().equals(payResult)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(payResult);
+            return Result.fail(payResult);
         }
     }
 

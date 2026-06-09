@@ -20,7 +20,6 @@ import ltd.newbee.mall.entity.MallUserAddress;
 import ltd.newbee.mall.service.NewBeeMallUserAddressService;
 import ltd.newbee.mall.util.BeanUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
@@ -37,7 +36,7 @@ public class NewBeeMallUserAddressAPI {
     @GetMapping("/address")
     @Operation(summary = "我的收货地址列表", description = "")
     public Result<List<NewBeeMallUserAddressVO>> addressList(@TokenToMallUser MallUser loginMallUser) {
-        return ResultGenerator.genSuccessResult(mallUserAddressService.getMyAddresses(loginMallUser.getUserId()));
+        return Result.ok(mallUserAddressService.getMyAddresses(loginMallUser.getUserId()));
     }
 
     @PostMapping("/address")
@@ -50,10 +49,10 @@ public class NewBeeMallUserAddressAPI {
         Boolean saveResult = mallUserAddressService.saveUserAddress(userAddress);
         //添加成功
         if (saveResult) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //添加失败
-        return ResultGenerator.genFailResult("添加失败");
+        return Result.fail("添加失败");
     }
 
     @PutMapping("/address")
@@ -62,7 +61,7 @@ public class NewBeeMallUserAddressAPI {
                                                  @TokenToMallUser MallUser loginMallUser) {
         MallUserAddress mallUserAddressById = mallUserAddressService.getMallUserAddressById(updateMallUserAddressParam.getAddressId());
         if (!loginMallUser.getUserId().equals(mallUserAddressById.getUserId())) {
-            return ResultGenerator.genFailResult(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
+            return Result.fail(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
         }
         MallUserAddress userAddress = new MallUserAddress();
         BeanUtil.copyProperties(updateMallUserAddressParam, userAddress);
@@ -70,10 +69,10 @@ public class NewBeeMallUserAddressAPI {
         Boolean updateResult = mallUserAddressService.updateMallUserAddress(userAddress);
         //修改成功
         if (updateResult) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //修改失败
-        return ResultGenerator.genFailResult("修改失败");
+        return Result.fail("修改失败");
     }
 
     @GetMapping("/address/{addressId}")
@@ -84,16 +83,16 @@ public class NewBeeMallUserAddressAPI {
         NewBeeMallUserAddressVO newBeeMallUserAddressVO = new NewBeeMallUserAddressVO();
         BeanUtil.copyProperties(mallUserAddressById, newBeeMallUserAddressVO);
         if (!loginMallUser.getUserId().equals(mallUserAddressById.getUserId())) {
-            return ResultGenerator.genFailResult(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
+            return Result.fail(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
         }
-        return ResultGenerator.genSuccessResult(newBeeMallUserAddressVO);
+        return Result.ok(newBeeMallUserAddressVO);
     }
 
     @GetMapping("/address/default")
     @Operation(summary = "获取默认收货地址", description = "无传参")
     public Result getDefaultMallUserAddress(@TokenToMallUser MallUser loginMallUser) {
         MallUserAddress mallUserAddressById = mallUserAddressService.getMyDefaultAddressByUserId(loginMallUser.getUserId());
-        return ResultGenerator.genSuccessResult(mallUserAddressById);
+        return Result.ok(mallUserAddressById);
     }
 
     @DeleteMapping("/address/{addressId}")
@@ -102,14 +101,14 @@ public class NewBeeMallUserAddressAPI {
                                 @TokenToMallUser MallUser loginMallUser) {
         MallUserAddress mallUserAddressById = mallUserAddressService.getMallUserAddressById(addressId);
         if (!loginMallUser.getUserId().equals(mallUserAddressById.getUserId())) {
-            return ResultGenerator.genFailResult(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
+            return Result.fail(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
         }
         Boolean deleteResult = mallUserAddressService.deleteById(addressId);
         //删除成功
         if (deleteResult) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         }
         //删除失败
-        return ResultGenerator.genFailResult(ServiceResultEnum.OPERATE_ERROR.getResult());
+        return Result.fail(ServiceResultEnum.OPERATE_ERROR.getResult());
     }
 }

@@ -17,7 +17,6 @@ import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.service.NewBeeMallUserService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -52,7 +51,7 @@ public class NewBeeAdminRegisteUserAPI {
                        @RequestParam(required = false) @Parameter(description = "用户状态") Integer lockStatus, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         Map params = new HashMap(8);
         params.put("page", pageNumber);
@@ -61,7 +60,7 @@ public class NewBeeAdminRegisteUserAPI {
             params.put("orderStatus", lockStatus);
         }
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallUserService.getNewBeeMallUsersPage(pageUtil));
+        return Result.ok(newBeeMallUserService.getNewBeeMallUsersPage(pageUtil));
     }
 
     /**
@@ -72,15 +71,15 @@ public class NewBeeAdminRegisteUserAPI {
     public Result lockUser(@RequestBody BatchIdParam batchIdParam, @PathVariable int lockStatus, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         if (lockStatus != 0 && lockStatus != 1) {
-            return ResultGenerator.genFailResult("操作非法！");
+            return Result.fail("操作非法！");
         }
         if (newBeeMallUserService.lockUsers(batchIdParam.getIds(), lockStatus)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult("禁用失败");
+            return Result.fail("禁用失败");
         }
     }
 }

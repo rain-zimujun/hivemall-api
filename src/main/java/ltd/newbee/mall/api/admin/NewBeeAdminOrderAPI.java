@@ -19,7 +19,6 @@ import ltd.newbee.mall.entity.AdminUserToken;
 import ltd.newbee.mall.service.NewBeeMallOrderService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.Result;
-import ltd.newbee.mall.util.ResultGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
@@ -56,7 +55,7 @@ public class NewBeeAdminOrderAPI {
                        @RequestParam(required = false) @Parameter(description = "订单状态") Integer orderStatus, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
-            return ResultGenerator.genFailResult("分页参数异常！");
+            return Result.fail("分页参数异常！");
         }
         Map params = new HashMap(8);
         params.put("page", pageNumber);
@@ -68,14 +67,14 @@ public class NewBeeAdminOrderAPI {
             params.put("orderStatus", orderStatus);
         }
         PageQueryUtil pageUtil = new PageQueryUtil(params);
-        return ResultGenerator.genSuccessResult(newBeeMallOrderService.getNewBeeMallOrdersPage(pageUtil));
+        return Result.ok(newBeeMallOrderService.getNewBeeMallOrdersPage(pageUtil));
     }
 
     @GetMapping("/orders/{orderId}")
     @Operation(summary = "订单详情接口", description = "传参为订单号")
     public Result<NewBeeMallOrderDetailVO> orderDetailPage(@Parameter(description = "订单号") @PathVariable("orderId") Long orderId, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
-        return ResultGenerator.genSuccessResult(newBeeMallOrderService.getOrderDetailByOrderId(orderId));
+        return Result.ok(newBeeMallOrderService.getOrderDetailByOrderId(orderId));
     }
 
     /**
@@ -86,13 +85,13 @@ public class NewBeeAdminOrderAPI {
     public Result checkDone(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         String result = newBeeMallOrderService.checkDone(batchIdParam.getIds());
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -104,13 +103,13 @@ public class NewBeeAdminOrderAPI {
     public Result checkOut(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         String result = newBeeMallOrderService.checkOut(batchIdParam.getIds());
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 
@@ -122,13 +121,13 @@ public class NewBeeAdminOrderAPI {
     public Result closeOrder(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUserToken adminUser) {
         logger.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
-            return ResultGenerator.genFailResult("参数异常！");
+            return Result.fail("参数异常！");
         }
         String result = newBeeMallOrderService.closeOrder(batchIdParam.getIds());
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
-            return ResultGenerator.genSuccessResult();
+            return Result.ok();
         } else {
-            return ResultGenerator.genFailResult(result);
+            return Result.fail(result);
         }
     }
 }
