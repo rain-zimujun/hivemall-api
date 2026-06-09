@@ -12,13 +12,20 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 后台管理员Token实体类
+ */
 @Data
 public class AdminUserToken {
+    /** 管理员id */
     private Long adminUserId;
 
+    /** token值 */
     private String token;
 
+    /** 修改时间 */
     private Date updateTime;
 
+    /** token过期时间 */
     private Date expireTime;
 }

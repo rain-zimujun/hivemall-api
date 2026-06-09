@@ -2,7 +2,6 @@ package ltd.newbee.mall.util;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.BeanWrapper;
-import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.PropertyAccessorFactory;
 
 import java.beans.PropertyDescriptor;
@@ -59,13 +58,18 @@ public abstract class BeanUtil {
     }
 
     public static <T> T toBean(Map<String, Object> map, Class<T> beanType) {
-        BeanWrapper beanWrapper = new BeanWrapperImpl(beanType);
-        map.forEach((key, value) -> {
-            if (beanWrapper.isWritableProperty(key)) {
-                beanWrapper.setPropertyValue(key, value);
-            }
-        });
-        return (T) beanWrapper.getWrappedInstance();
+        try {
+            T target = beanType.getDeclaredConstructor().newInstance();
+            BeanWrapper beanWrapper = PropertyAccessorFactory.forBeanPropertyAccess(target);
+            map.forEach((key, value) -> {
+                if (beanWrapper.isWritableProperty(key)) {
+                    beanWrapper.setPropertyValue(key, value);
+                }
+            });
+            return target;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create bean of type " + beanType, e);
+        }
     }
 
     public static interface Callback<T> {

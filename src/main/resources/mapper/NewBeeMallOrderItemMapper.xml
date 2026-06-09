@@ -15,12 +15,12 @@ Copyright (c) 2019-2021 十三 all rights reserved.
         <result column="goods_id" jdbcType="BIGINT" property="goodsId"/>
         <result column="goods_name" jdbcType="VARCHAR" property="goodsName"/>
         <result column="goods_cover_img" jdbcType="VARCHAR" property="goodsCoverImg"/>
-        <result column="selling_price" jdbcType="INTEGER" property="sellingPrice"/>
+        <result column="selling_price" jdbcType="DECIMAL" property="sellingPrice"/>
         <result column="goods_count" jdbcType="INTEGER" property="goodsCount"/>
         <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
     </resultMap>
     <sql id="Base_Column_List">
-    order_item_id, order_id, goods_id, goods_name, goods_cover_img, selling_price, goods_count, 
+    order_item_id, order_id, goods_id, goods_name, goods_cover_img, selling_price, goods_count,
     create_time
   </sql>
     <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
@@ -57,7 +57,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
         <foreach collection="orderItems" item="orderItem" separator=",">
             (#{orderItem.orderId,jdbcType=BIGINT}, #{orderItem.goodsId,jdbcType=BIGINT},
             #{orderItem.goodsName,jdbcType=VARCHAR}, #{orderItem.goodsCoverImg,jdbcType=VARCHAR},
-            #{orderItem.sellingPrice,jdbcType=INTEGER},
+            #{orderItem.sellingPrice,jdbcType=DECIMAL},
             #{orderItem.goodsCount,jdbcType=INTEGER})
         </foreach>
     </insert>
@@ -66,7 +66,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
       goods_name, goods_cover_img, selling_price,
       goods_count, create_time)
     values (#{orderItemId,jdbcType=BIGINT}, #{orderId,jdbcType=BIGINT}, #{goodsId,jdbcType=BIGINT},
-      #{goodsName,jdbcType=VARCHAR}, #{goodsCoverImg,jdbcType=VARCHAR}, #{sellingPrice,jdbcType=INTEGER},
+      #{goodsName,jdbcType=VARCHAR}, #{goodsCoverImg,jdbcType=VARCHAR}, #{sellingPrice,jdbcType=DECIMAL},
       #{goodsCount,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP})
   </insert>
     <insert id="insertSelective" parameterType="ltd.newbee.mall.entity.NewBeeMallOrderItem">
@@ -114,7 +114,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
                 #{goodsCoverImg,jdbcType=VARCHAR},
             </if>
             <if test="sellingPrice != null">
-                #{sellingPrice,jdbcType=INTEGER},
+                #{sellingPrice,jdbcType=DECIMAL},
             </if>
             <if test="goodsCount != null">
                 #{goodsCount,jdbcType=INTEGER},
@@ -140,7 +140,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
                 goods_cover_img = #{goodsCoverImg,jdbcType=VARCHAR},
             </if>
             <if test="sellingPrice != null">
-                selling_price = #{sellingPrice,jdbcType=INTEGER},
+                selling_price = #{sellingPrice,jdbcType=DECIMAL},
             </if>
             <if test="goodsCount != null">
                 goods_count = #{goodsCount,jdbcType=INTEGER},
@@ -157,7 +157,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
       goods_id = #{goodsId,jdbcType=BIGINT},
       goods_name = #{goodsName,jdbcType=VARCHAR},
       goods_cover_img = #{goodsCoverImg,jdbcType=VARCHAR},
-      selling_price = #{sellingPrice,jdbcType=INTEGER},
+      selling_price = #{sellingPrice,jdbcType=DECIMAL},
       goods_count = #{goodsCount,jdbcType=INTEGER},
       create_time = #{createTime,jdbcType=TIMESTAMP}
     where order_item_id = #{orderItemId,jdbcType=BIGINT}

@@ -12,13 +12,20 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 商城用户Token实体类
+ */
 @Data
 public class MallUserToken {
+    /** 用户id */
     private Long userId;
 
+    /** token值 */
     private String token;
 
+    /** 修改时间 */
     private Date updateTime;
 
+    /** token过期时间 */
     private Date expireTime;
 }

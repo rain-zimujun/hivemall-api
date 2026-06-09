@@ -23,3 +23,7 @@
 /dist/
 /nbdist/
 /.nb-gradle/
+
+### Project docs (keep architecture doc, ignore AI snapshot & personal plan) ###
+docs/项目快照-AI版.md
+docs/升级计划书-简历级改造.md

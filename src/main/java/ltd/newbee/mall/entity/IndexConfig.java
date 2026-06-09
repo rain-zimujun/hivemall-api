@@ -13,29 +13,43 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 首页配置实体类
+ */
 @Data
 public class IndexConfig {
+    /** 首页配置项id */
     private Long configId;
 
+    /** 配置项名称 */
     private String configName;
 
+    /** 配置项类型：1-搜索框热搜 2-搜索下拉框热搜 3-热销商品 4-新品上线 5-为你推荐 */
     private Byte configType;
 
+    /** 商品id */
     private Long goodsId;
 
+    /** 点击后的跳转地址（默认不跳转） */
     private String redirectUrl;
 
+    /** 排序值（越大越靠前） */
     private Integer configRank;
 
+    /** 删除标识：0-未删除 1-已删除 */
     private Byte isDeleted;
 
+    /** 创建时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date createTime;
 
+    /** 创建者id */
     private Integer createUser;
 
+    /** 修改时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date updateTime;
 
+    /** 修改者id */
     private Integer updateUser;
 }

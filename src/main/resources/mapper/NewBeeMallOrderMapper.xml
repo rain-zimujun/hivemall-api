@@ -13,7 +13,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
         <id column="order_id" jdbcType="BIGINT" property="orderId"/>
         <result column="order_no" jdbcType="VARCHAR" property="orderNo"/>
         <result column="user_id" jdbcType="BIGINT" property="userId"/>
-        <result column="total_price" jdbcType="INTEGER" property="totalPrice"/>
+        <result column="total_price" jdbcType="DECIMAL" property="totalPrice"/>
         <result column="pay_status" jdbcType="TINYINT" property="payStatus"/>
         <result column="pay_type" jdbcType="TINYINT" property="payType"/>
         <result column="pay_time" jdbcType="TIMESTAMP" property="payTime"/>
@@ -112,14 +112,14 @@ Copyright (c) 2019-2021 十三 all rights reserved.
     where order_id = #{orderId,jdbcType=BIGINT} and is_deleted=0
   </update>
     <insert id="insert" parameterType="ltd.newbee.mall.entity.NewBeeMallOrder">
-    insert into tb_newbee_mall_order (order_id, order_no, user_id, 
-      total_price, pay_status, pay_type, 
-      pay_time, order_status, extra_info, 
+    insert into tb_newbee_mall_order (order_id, order_no, user_id,
+      total_price, pay_status, pay_type,
+      pay_time, order_status, extra_info,
       is_deleted, create_time, update_time
       )
-    values (#{orderId,jdbcType=BIGINT}, #{orderNo,jdbcType=VARCHAR}, #{userId,jdbcType=BIGINT}, 
-      #{totalPrice,jdbcType=INTEGER}, #{payStatus,jdbcType=TINYINT}, #{payType,jdbcType=TINYINT}, 
-      #{payTime,jdbcType=TIMESTAMP}, #{orderStatus,jdbcType=TINYINT}, #{extraInfo,jdbcType=VARCHAR}, 
+    values (#{orderId,jdbcType=BIGINT}, #{orderNo,jdbcType=VARCHAR}, #{userId,jdbcType=BIGINT},
+      #{totalPrice,jdbcType=DECIMAL}, #{payStatus,jdbcType=TINYINT}, #{payType,jdbcType=TINYINT},
+      #{payTime,jdbcType=TIMESTAMP}, #{orderStatus,jdbcType=TINYINT}, #{extraInfo,jdbcType=VARCHAR},
       #{isDeleted,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}
       )
   </insert>
@@ -175,7 +175,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
                 #{userId,jdbcType=BIGINT},
             </if>
             <if test="totalPrice != null">
-                #{totalPrice,jdbcType=INTEGER},
+                #{totalPrice,jdbcType=DECIMAL},
             </if>
             <if test="payStatus != null">
                 #{payStatus,jdbcType=TINYINT},
@@ -237,7 +237,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
                 user_id = #{userId,jdbcType=BIGINT},
             </if>
             <if test="totalPrice != null">
-                total_price = #{totalPrice,jdbcType=INTEGER},
+                total_price = #{totalPrice,jdbcType=DECIMAL},
             </if>
             <if test="payStatus != null">
                 pay_status = #{payStatus,jdbcType=TINYINT},
@@ -270,7 +270,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
     update tb_newbee_mall_order
     set order_no = #{orderNo,jdbcType=VARCHAR},
       user_id = #{userId,jdbcType=BIGINT},
-      total_price = #{totalPrice,jdbcType=INTEGER},
+      total_price = #{totalPrice,jdbcType=DECIMAL},
       pay_status = #{payStatus,jdbcType=TINYINT},
       pay_type = #{payType,jdbcType=TINYINT},
       pay_time = #{payTime,jdbcType=TIMESTAMP},

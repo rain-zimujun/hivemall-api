@@ -11,41 +11,61 @@ package ltd.newbee.mall.entity;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
+/**
+ * 商品信息实体类
+ */
 @Data
 public class NewBeeMallGoods {
+    /** 商品id */
     private Long goodsId;
 
+    /** 商品名称 */
     private String goodsName;
 
+    /** 商品简介 */
     private String goodsIntro;
 
+    /** 商品分类id */
     private Long goodsCategoryId;
 
+    /** 商品主图 */
     private String goodsCoverImg;
 
+    /** 商品轮播图（逗号分隔的多张图片） */
     private String goodsCarousel;
 
-    private Integer originalPrice;
+    /** 商品原价（单位：元） */
+    private BigDecimal originalPrice;
 
-    private Integer sellingPrice;
+    /** 商品实际售价（单位：元） */
+    private BigDecimal sellingPrice;
 
+    /** 商品库存数量 */
     private Integer stockNum;
 
+    /** 商品标签 */
     private String tag;
 
+    /** 商品上架状态：0-上架 1-下架 */
     private Byte goodsSellStatus;
 
+    /** 创建者id */
     private Integer createUser;
 
+    /** 创建时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date createTime;
 
+    /** 修改者id */
     private Integer updateUser;
 
+    /** 修改时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date updateTime;
 
+    /** 商品详情内容 */
     private String goodsDetailContent;
 }

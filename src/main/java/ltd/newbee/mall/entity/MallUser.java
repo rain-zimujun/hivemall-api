@@ -13,22 +13,33 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 商城用户实体类
+ */
 @Data
 public class MallUser {
+    /** 用户id */
     private Long userId;
 
+    /** 用户昵称 */
     private String nickName;
 
+    /** 登录名称（默认为手机号） */
     private String loginName;
 
+    /** MD5加密后的密码 */
     private String passwordMd5;
 
+    /** 个性签名 */
     private String introduceSign;
 
+    /** 删除标识：0-未删除 1-已删除 */
     private Byte isDeleted;
 
+    /** 锁定标识：0-未锁定 1-已锁定 */
     private Byte lockedFlag;
 
+    /** 注册时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date createTime;
 }

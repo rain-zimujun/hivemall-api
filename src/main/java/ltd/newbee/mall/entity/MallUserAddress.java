@@ -12,29 +12,44 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 用户收货地址实体类
+ */
 @Data
 public class MallUserAddress {
+    /** 地址id */
     private Long addressId;
 
+    /** 用户主键id */
     private Long userId;
 
+    /** 收货人姓名 */
     private String userName;
 
+    /** 收货人手机号 */
     private String userPhone;
 
+    /** 是否为默认地址：0-非默认 1-默认 */
     private Byte defaultFlag;
 
+    /** 省 */
     private String provinceName;
 
+    /** 城 */
     private String cityName;
 
+    /** 区 */
     private String regionName;
 
+    /** 收件详细地址（街道/楼宇等） */
     private String detailAddress;
 
+    /** 删除标识：0-未删除 1-已删除 */
     private Byte isDeleted;
 
+    /** 创建时间 */
     private Date createTime;
 
+    /** 修改时间 */
     private Date updateTime;
 }

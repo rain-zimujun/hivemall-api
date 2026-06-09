@@ -10,15 +10,23 @@ package ltd.newbee.mall.entity;
 
 import lombok.Data;
 
+/**
+ * 后台管理员实体类
+ */
 @Data
 public class AdminUser {
+    /** 管理员id */
     private Long adminUserId;
 
+    /** 管理员登录名称 */
     private String loginUserName;
 
+    /** 管理员登录密码 */
     private String loginPassword;
 
+    /** 管理员显示昵称 */
     private String nickName;
 
+    /** 是否锁定：0-未锁定 1-锁定 */
     private Byte locked;
 }

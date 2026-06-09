@@ -12,19 +12,29 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 购物车项实体类
+ */
 @Data
 public class NewBeeMallShoppingCartItem {
+    /** 购物车项id */
     private Long cartItemId;
 
+    /** 用户id */
     private Long userId;
 
+    /** 商品id */
     private Long goodsId;
 
+    /** 商品数量 */
     private Integer goodsCount;
 
+    /** 删除标识：0-未删除 1-已删除 */
     private Byte isDeleted;
 
+    /** 创建时间 */
     private Date createTime;
 
+    /** 修改时间 */
     private Date updateTime;
 }
