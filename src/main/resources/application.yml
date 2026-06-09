@@ -1,0 +1,24 @@
+server:
+  port: 28019
+
+spring:
+  config:
+    import: optional:application-local.yml
+
+  datasource:
+    name: newbee-mall-datasource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/newbee_mall_db_v2?useUnicode=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8&autoReconnect=true&useSSL=false&allowMultiQueries=true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 6
+
+mybatis:
+  mapper-locations: classpath:mapper/*Mapper.xml
+
+# logging:
+#   level:
+#     ltd.newbee.mall.dao: debug
