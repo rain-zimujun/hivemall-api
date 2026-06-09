@@ -28,7 +28,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private AdminUserMapper adminUserMapper;
 
     @Resource
-    private StringRedisTemplate redisTemplate;
+    private StringRedisTemplate stringRedisTemplate;
 
     @Override
     public String login(String userName, String password) {
@@ -43,8 +43,8 @@ public class AdminUserServiceImpl implements AdminUserService {
                     CopyOptions.create()
                             .setIgnoreNullValue(true)
                             .setFieldValueEditor((fieldName, value) -> value.toString()));
-            redisTemplate.opsForHash().putAll(key, userMap);
-            redisTemplate.expire(key, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+            stringRedisTemplate.opsForHash().putAll(key, userMap);
+            stringRedisTemplate.expire(key, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
             return token;
         }
         return ServiceResultEnum.LOGIN_ERROR.getResult();
@@ -64,7 +64,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         adminUser.setLoginPassword(newPassword);
         if (adminUserMapper.updateByPrimaryKeySelective(adminUser) > 0) {
             // 修改密码后清除 Redis token，强制重新登录
-            redisTemplate.delete(LOGIN_TOKEN_KEY + token);
+            stringRedisTemplate.delete(LOGIN_TOKEN_KEY + token);
             return true;
         }
         return false;
@@ -83,7 +83,7 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public Boolean logout(Long adminUserId, String token) {
-        return redisTemplate.delete(LOGIN_TOKEN_KEY + token);
+        return stringRedisTemplate.delete(LOGIN_TOKEN_KEY + token);
     }
 
     /**

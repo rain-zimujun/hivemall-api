@@ -26,7 +26,7 @@ import static ltd.newbee.mall.common.RedisConstants.*;
 public class RefreshTokenInterceptor implements HandlerInterceptor {
 
     @Resource
-    private StringRedisTemplate redisTemplate;
+    private StringRedisTemplate stringRedisTemplate;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -36,24 +36,24 @@ public class RefreshTokenInterceptor implements HandlerInterceptor {
         }
 
         // 先尝试查 admin 的 Hash
-        Map<Object, Object> userMap = redisTemplate.opsForHash().entries(LOGIN_TOKEN_KEY + token);
+        Map<Object, Object> userMap = stringRedisTemplate.opsForHash().entries(LOGIN_TOKEN_KEY + token);
         if (!userMap.isEmpty()) {
             // 转为 AdminUserDTO 并存入 ThreadLocal
             AdminUserDTO userDTO = BeanUtil.toBean(userMap, AdminUserDTO.class);
             UserHolder.saveUser(userDTO);
             UserHolder.saveToken(token);
             // 刷新 Token 过期时间
-            redisTemplate.expire(LOGIN_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+            stringRedisTemplate.expire(LOGIN_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
             return true;
         }
 
         // 再尝试查 mall 的 Hash
-        userMap = redisTemplate.opsForHash().entries(MALL_TOKEN_KEY + token);
+        userMap = stringRedisTemplate.opsForHash().entries(MALL_TOKEN_KEY + token);
         if (!userMap.isEmpty()) {
             MallUserDTO userDTO = BeanUtil.toBean(userMap, MallUserDTO.class);
             UserHolder.saveUser(userDTO);
             UserHolder.saveToken(token);
-            redisTemplate.expire(MALL_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+            stringRedisTemplate.expire(MALL_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
         }
 
         return true;

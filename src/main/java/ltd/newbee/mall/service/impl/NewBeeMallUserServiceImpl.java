@@ -29,7 +29,7 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
     @Autowired
     private MallUserMapper mallUserMapper;
     @Autowired
-    private StringRedisTemplate redisTemplate;
+    private StringRedisTemplate stringRedisTemplate;
 
     @Override
     public String register(String loginName, String password) {
@@ -62,8 +62,8 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
                     CopyOptions.create()
                             .setIgnoreNullValue(true)
                             .setFieldValueEditor((fieldName, value) -> value.toString()));
-            redisTemplate.opsForHash().putAll(MALL_TOKEN_KEY + token, userMap);
-            redisTemplate.expire(MALL_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+            stringRedisTemplate.opsForHash().putAll(MALL_TOKEN_KEY + token, userMap);
+            stringRedisTemplate.expire(MALL_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
             return token;
         }
         return ServiceResultEnum.LOGIN_ERROR.getResult();
@@ -86,7 +86,7 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
 
     @Override
     public Boolean logout(Long userId, String token) {
-        redisTemplate.delete(MALL_TOKEN_KEY + token);
+        stringRedisTemplate.delete(MALL_TOKEN_KEY + token);
         return true;
     }
 
