@@ -8,7 +8,9 @@
  */
 package ltd.newbee.mall.api.admin;
 
+import cn.hutool.core.bean.BeanUtil;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import ltd.newbee.mall.api.admin.dto.AdminUserDTO;
 import ltd.newbee.mall.api.admin.param.AdminLoginParam;
 import ltd.newbee.mall.api.admin.param.UpdateAdminNameParam;
 import ltd.newbee.mall.api.admin.param.UpdateAdminPasswordParam;
@@ -18,8 +20,7 @@ import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
 import ltd.newbee.mall.service.AdminUserService;
 import ltd.newbee.mall.util.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +37,7 @@ import jakarta.validation.Valid;
  * @email 2449207463@qq.com
  * @link https://github.com/newbee-ltd
  */
+@Slf4j
 @RestController
 @Tag(name = "8-0.后台管理系统管理员模块接口")
 @RequestMapping("/manage-api/v1")
@@ -44,12 +46,10 @@ public class NewBeeAdminManageUserAPI {
     @Resource
     private AdminUserService adminUserService;
 
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeAdminManageUserAPI.class);
-
     @RequestMapping(value = "/adminUser/login", method = RequestMethod.POST)
     public Result<String> login(@RequestBody @Valid AdminLoginParam adminLoginParam) {
         String loginResult = adminUserService.login(adminLoginParam.getUserName(), adminLoginParam.getPasswordMd5());
-        logger.info("manage login api,adminName={},loginResult={}", adminLoginParam.getUserName(), loginResult);
+        log.info("manage login api,adminName={},loginResult={}", adminLoginParam.getUserName(), loginResult);
 
         //登录成功
         if (StringUtils.hasText(loginResult) && loginResult.length() == Constants.TOKEN_LENGTH) {
@@ -60,17 +60,17 @@ public class NewBeeAdminManageUserAPI {
     }
 
     @RequestMapping(value = "/adminUser/profile", method = RequestMethod.GET)
-    public Result profile(@TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
-        adminUser.setLoginPassword("******");
-        return Result.ok(adminUser);
+    public Result<AdminUserDTO> profile(@TokenToAdminUser AdminUser adminUser) {
+        log.info("adminUser:{}", adminUser.toString());
+        AdminUserDTO adminUserDTO = BeanUtil.copyProperties(adminUser, AdminUserDTO.class);
+        return Result.ok(adminUserDTO);
     }
 
     @RequestMapping(value = "/adminUser/password", method = RequestMethod.PUT)
     public Result passwordUpdate(@RequestBody @Valid UpdateAdminPasswordParam adminPasswordParam,
                                  @TokenToAdminUser AdminUser adminUser,
                                  HttpServletRequest request) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         String token = request.getHeader("token");
         if (adminUserService.updatePassword(adminUser.getAdminUserId(), adminPasswordParam.getOriginalPassword(), adminPasswordParam.getNewPassword(), token)) {
             return Result.ok();
@@ -81,7 +81,7 @@ public class NewBeeAdminManageUserAPI {
 
     @RequestMapping(value = "/adminUser/name", method = RequestMethod.PUT)
     public Result nameUpdate(@RequestBody @Valid UpdateAdminNameParam adminNameParam, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (adminUserService.updateName(adminUser.getAdminUserId(), adminNameParam.getLoginUserName(), adminNameParam.getNickName())) {
             return Result.ok();
         } else {
@@ -91,7 +91,7 @@ public class NewBeeAdminManageUserAPI {
 
     @RequestMapping(value = "/logout", method = RequestMethod.DELETE)
     public Result logout(@TokenToAdminUser AdminUser adminUser, HttpServletRequest request) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         String token = request.getHeader("token");
         adminUserService.logout(adminUser.getAdminUserId(), token);
         return Result.ok();

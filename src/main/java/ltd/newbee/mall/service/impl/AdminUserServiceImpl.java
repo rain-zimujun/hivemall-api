@@ -64,7 +64,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         adminUser.setLoginPassword(newPassword);
         if (adminUserMapper.updateByPrimaryKeySelective(adminUser) > 0) {
             // 修改密码后清除 Redis token，强制重新登录
-            stringRedisTemplate.delete(LOGIN_TOKEN_KEY + token);
+            this.logout(loginUserId, token);
             return true;
         }
         return false;

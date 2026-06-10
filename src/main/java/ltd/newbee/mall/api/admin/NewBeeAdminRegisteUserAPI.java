@@ -17,8 +17,7 @@ import ltd.newbee.mall.service.NewBeeMallUserService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
@@ -31,12 +30,11 @@ import java.util.Map;
  * @email 2449207463@qq.com
  * @link https://github.com/newbee-ltd
  */
+@Slf4j
 @RestController
 @Tag(name = "8-6.后台管理系统注册用户模块接口")
 @RequestMapping("/manage-api/v1")
 public class NewBeeAdminRegisteUserAPI {
-
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeAdminRegisteUserAPI.class);
 
     @Resource
     private NewBeeMallUserService newBeeMallUserService;
@@ -49,7 +47,7 @@ public class NewBeeAdminRegisteUserAPI {
     public Result list(@RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize,
                        @RequestParam(required = false) @Parameter(description = "用户状态") Integer lockStatus, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
             return Result.fail("参数异常！");
         }
@@ -69,7 +67,7 @@ public class NewBeeAdminRegisteUserAPI {
     @RequestMapping(value = "/users/{lockStatus}", method = RequestMethod.PUT)
     @Operation(summary = "修改用户状态", description = "批量修改，用户禁用与解除禁用(0-未锁定 1-已锁定)")
     public Result lockUser(@RequestBody BatchIdParam batchIdParam, @PathVariable int lockStatus, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");
         }

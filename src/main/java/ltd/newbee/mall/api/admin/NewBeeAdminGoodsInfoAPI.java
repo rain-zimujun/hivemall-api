@@ -25,8 +25,7 @@ import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,12 +40,11 @@ import java.util.Map;
  * @email 2449207463@qq.com
  * @link https://github.com/newbee-ltd
  */
+@Slf4j
 @RestController
 @Tag(name = "8-3.后台管理系统商品模块接口")
 @RequestMapping("/manage-api/v1")
 public class NewBeeAdminGoodsInfoAPI {
-
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeAdminGoodsInfoAPI.class);
 
     @Resource
     private NewBeeMallGoodsService newBeeMallGoodsService;
@@ -62,7 +60,7 @@ public class NewBeeAdminGoodsInfoAPI {
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize,
                        @RequestParam(required = false) @Parameter(description = "商品名称") String goodsName,
                        @RequestParam(required = false) @Parameter(description = "上架状态 0-上架 1-下架") Integer goodsSellStatus, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
             return Result.fail("分页参数异常！");
         }
@@ -85,7 +83,7 @@ public class NewBeeAdminGoodsInfoAPI {
     @RequestMapping(value = "/goods", method = RequestMethod.POST)
     @Operation(summary = "新增商品信息", description = "新增商品信息")
     public Result save(@RequestBody @Valid GoodsAddParam goodsAddParam, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         NewBeeMallGoods newBeeMallGoods = new NewBeeMallGoods();
         BeanUtil.copyProperties(goodsAddParam, newBeeMallGoods);
         String result = newBeeMallGoodsService.saveNewBeeMallGoods(newBeeMallGoods);
@@ -103,7 +101,7 @@ public class NewBeeAdminGoodsInfoAPI {
     @RequestMapping(value = "/goods", method = RequestMethod.PUT)
     @Operation(summary = "修改商品信息", description = "修改商品信息")
     public Result update(@RequestBody @Valid GoodsEditParam goodsEditParam, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         NewBeeMallGoods newBeeMallGoods = new NewBeeMallGoods();
         BeanUtil.copyProperties(goodsEditParam, newBeeMallGoods);
         String result = newBeeMallGoodsService.updateNewBeeMallGoods(newBeeMallGoods);
@@ -120,7 +118,7 @@ public class NewBeeAdminGoodsInfoAPI {
     @GetMapping("/goods/{id}")
     @Operation(summary = "获取单条商品信息", description = "根据id查询")
     public Result info(@PathVariable("id") Long id, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         Map goodsInfo = new HashMap(8);
         NewBeeMallGoods goods = newBeeMallGoodsService.getNewBeeMallGoodsById(id);
         if (goods == null) {
@@ -151,7 +149,7 @@ public class NewBeeAdminGoodsInfoAPI {
     @RequestMapping(value = "/goods/status/{sellStatus}", method = RequestMethod.PUT)
     @Operation(summary = "批量修改销售状态", description = "批量修改销售状态")
     public Result delete(@RequestBody BatchIdParam batchIdParam, @PathVariable("sellStatus") int sellStatus, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (batchIdParam == null || batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");
         }

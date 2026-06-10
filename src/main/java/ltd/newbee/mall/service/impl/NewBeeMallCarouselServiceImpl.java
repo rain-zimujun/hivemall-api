@@ -31,6 +31,12 @@ public class NewBeeMallCarouselServiceImpl implements NewBeeMallCarouselService 
     private CarouselMapper carouselMapper;
 
 
+    /**
+     * 后台分页
+     *
+     * @param pageUtil
+     * @return
+     */
     @Override
     public PageResult getCarouselPage(PageQueryUtil pageUtil) {
         List<Carousel> carousels = carouselMapper.findCarouselList(pageUtil);

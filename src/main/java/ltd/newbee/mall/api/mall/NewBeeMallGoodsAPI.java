@@ -22,8 +22,7 @@ import ltd.newbee.mall.entity.MallUser;
 import ltd.newbee.mall.entity.NewBeeMallGoods;
 import ltd.newbee.mall.service.NewBeeMallGoodsService;
 import ltd.newbee.mall.util.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,12 +31,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @Tag(name = "4.新蜂商城商品相关接口")
 @RequestMapping("/api/v1")
 public class NewBeeMallGoodsAPI {
-
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeMallGoodsAPI.class);
 
     @Resource
     private NewBeeMallGoodsService newBeeMallGoodsService;
@@ -50,7 +48,7 @@ public class NewBeeMallGoodsAPI {
                                                                     @RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
                                                                     @TokenToMallUser MallUser loginMallUser) {
         
-        logger.info("goods search api,keyword={},goodsCategoryId={},orderBy={},pageNumber={},userId={}", keyword, goodsCategoryId, orderBy, pageNumber, loginMallUser.getUserId());
+        log.info("goods search api,keyword={},goodsCategoryId={},orderBy={},pageNumber={},userId={}", keyword, goodsCategoryId, orderBy, pageNumber, loginMallUser.getUserId());
 
         Map params = new HashMap(8);
         //两个搜索参数都为空，直接返回异常
@@ -80,7 +78,7 @@ public class NewBeeMallGoodsAPI {
     @GetMapping("/goods/detail/{goodsId}")
     @Operation(summary = "商品详情接口", description = "传参为商品id")
     public Result<NewBeeMallGoodsDetailVO> goodsDetail(@Parameter(description = "商品id") @PathVariable("goodsId") Long goodsId, @TokenToMallUser MallUser loginMallUser) {
-        logger.info("goods detail api,goodsId={},userId={}", goodsId, loginMallUser.getUserId());
+        log.info("goods detail api,goodsId={},userId={}", goodsId, loginMallUser.getUserId());
         if (goodsId < 1) {
             return Result.fail("参数异常");
         }

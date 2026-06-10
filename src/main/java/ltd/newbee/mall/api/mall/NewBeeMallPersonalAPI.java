@@ -22,8 +22,7 @@ import ltd.newbee.mall.entity.MallUser;
 import ltd.newbee.mall.service.NewBeeMallUserService;
 import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,6 +30,7 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+@Slf4j
 @RestController
 @Tag(name = "2.新蜂商城用户操作相关接口")
 @RequestMapping("/api/v1")
@@ -38,8 +38,6 @@ public class NewBeeMallPersonalAPI {
 
     @Resource
     private NewBeeMallUserService newBeeMallUserService;
-
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeMallPersonalAPI.class);
 
     @PostMapping("/user/login")
     @Operation(summary = "登录接口", description = "返回token")
@@ -49,7 +47,7 @@ public class NewBeeMallPersonalAPI {
         }
         String loginResult = newBeeMallUserService.login(mallUserLoginParam.getLoginName(), mallUserLoginParam.getPasswordMd5());
 
-        logger.info("login api,loginName={},loginResult={}", mallUserLoginParam.getLoginName(), loginResult);
+        log.info("login api,loginName={},loginResult={}", mallUserLoginParam.getLoginName(), loginResult);
 
         //登录成功
         if (StringUtils.hasText(loginResult) && loginResult.length() == Constants.TOKEN_LENGTH) {
@@ -64,7 +62,7 @@ public class NewBeeMallPersonalAPI {
     @Operation(summary = "登出接口", description = "清除token")
     public Result<String> logout(@TokenToMallUser MallUser loginMallUser, HttpServletRequest request) {
         String token = request.getHeader("token");
-        logger.info("logout api,userId={}", loginMallUser.getUserId());
+        log.info("logout api,userId={}", loginMallUser.getUserId());
         newBeeMallUserService.logout(loginMallUser.getUserId(), token);
         return Result.ok();
     }
@@ -78,7 +76,7 @@ public class NewBeeMallPersonalAPI {
         }
         String registerResult = newBeeMallUserService.register(mallUserRegisterParam.getLoginName(), mallUserRegisterParam.getPassword());
 
-        logger.info("register api,loginName={},loginResult={}", mallUserRegisterParam.getLoginName(), registerResult);
+        log.info("register api,loginName={},loginResult={}", mallUserRegisterParam.getLoginName(), registerResult);
 
         //注册成功
         if (ServiceResultEnum.SUCCESS.getResult().equals(registerResult)) {

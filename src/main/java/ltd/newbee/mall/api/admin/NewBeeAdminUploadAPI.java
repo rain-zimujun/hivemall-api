@@ -15,8 +15,7 @@ import ltd.newbee.mall.config.annotation.TokenToAdminUser;
 import ltd.newbee.mall.util.NewBeeMallUtils;
 import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
@@ -32,12 +31,11 @@ import java.net.URISyntaxException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
+@Slf4j
 @RestController
 @Tag(name = "8-7.后台管理系统文件上传接口")
 @RequestMapping("/manage-api/v1")
 public class NewBeeAdminUploadAPI {
-
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeAdminUploadAPI.class);
 
     @Autowired
     private StandardServletMultipartResolver standardServletMultipartResolver;
@@ -48,7 +46,7 @@ public class NewBeeAdminUploadAPI {
     @RequestMapping(value = "/upload/file", method = RequestMethod.POST)
     @Operation(summary = "单图上传", description = "file Name \"file\"")
     public Result upload(HttpServletRequest httpServletRequest, @RequestParam("file") MultipartFile file, @TokenToAdminUser AdminUser adminUser) throws URISyntaxException {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         String fileName = file.getOriginalFilename();
         String suffixName = fileName.substring(fileName.lastIndexOf("."));
         //生成文件名称通用方法
@@ -80,7 +78,7 @@ public class NewBeeAdminUploadAPI {
     @RequestMapping(value = "/upload/files", method = RequestMethod.POST)
     @Operation(summary = "多图上传", description = "wangEditor图片上传")
     public Result uploadV2(HttpServletRequest httpServletRequest, @TokenToAdminUser AdminUser adminUser) throws URISyntaxException {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         List<MultipartFile> multipartFiles = new ArrayList<>(8);
         if (standardServletMultipartResolver.isMultipart(httpServletRequest)) {
             MultipartHttpServletRequest multiRequest = (MultipartHttpServletRequest) httpServletRequest;

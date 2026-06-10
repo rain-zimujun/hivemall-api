@@ -19,8 +19,7 @@ import ltd.newbee.mall.service.NewBeeMallOrderService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.util.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,12 +33,11 @@ import java.util.Map;
  * @email 2449207463@qq.com
  * @link https://github.com/newbee-ltd
  */
+@Slf4j
 @RestController
 @Tag(name = "8-5.后台管理系统订单模块接口")
 @RequestMapping("/manage-api/v1")
 public class NewBeeAdminOrderAPI {
-
-    private static final Logger logger = LoggerFactory.getLogger(NewBeeAdminOrderAPI.class);
 
     @Resource
     private NewBeeMallOrderService newBeeMallOrderService;
@@ -53,7 +51,7 @@ public class NewBeeAdminOrderAPI {
                        @RequestParam(required = false) @Parameter(description = "每页条数") Integer pageSize,
                        @RequestParam(required = false) @Parameter(description = "订单号") String orderNo,
                        @RequestParam(required = false) @Parameter(description = "订单状态") Integer orderStatus, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (pageNumber == null || pageNumber < 1 || pageSize == null || pageSize < 10) {
             return Result.fail("分页参数异常！");
         }
@@ -73,7 +71,7 @@ public class NewBeeAdminOrderAPI {
     @GetMapping("/orders/{orderId}")
     @Operation(summary = "订单详情接口", description = "传参为订单号")
     public Result<NewBeeMallOrderDetailVO> orderDetailPage(@Parameter(description = "订单号") @PathVariable("orderId") Long orderId, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         return Result.ok(newBeeMallOrderService.getOrderDetailByOrderId(orderId));
     }
 
@@ -83,7 +81,7 @@ public class NewBeeAdminOrderAPI {
     @RequestMapping(value = "/orders/checkDone", method = RequestMethod.PUT)
     @Operation(summary = "修改订单状态为配货成功", description = "批量修改")
     public Result checkDone(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");
         }
@@ -101,7 +99,7 @@ public class NewBeeAdminOrderAPI {
     @RequestMapping(value = "/orders/checkOut", method = RequestMethod.PUT)
     @Operation(summary = "修改订单状态为已出库", description = "批量修改")
     public Result checkOut(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");
         }
@@ -119,7 +117,7 @@ public class NewBeeAdminOrderAPI {
     @RequestMapping(value = "/orders/close", method = RequestMethod.PUT)
     @Operation(summary = "修改订单状态为商家关闭", description = "批量修改")
     public Result closeOrder(@RequestBody BatchIdParam batchIdParam, @TokenToAdminUser AdminUser adminUser) {
-        logger.info("adminUser:{}", adminUser.toString());
+        log.info("adminUser:{}", adminUser.toString());
         if (batchIdParam==null||batchIdParam.getIds().length < 1) {
             return Result.fail("参数异常！");
         }

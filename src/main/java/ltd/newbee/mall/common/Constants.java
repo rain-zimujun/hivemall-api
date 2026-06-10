@@ -16,8 +16,7 @@ package ltd.newbee.mall.common;
  * @apiNote 常量配置
  */
 public class Constants {
-    //public final static String FILE_UPLOAD_DIC = "/opt/newbee/upload/";//上传文件的默认url前缀，根据部署设置自行修改
-    public final static String FILE_UPLOAD_DIC = "D:\\upload\\";//上传文件的默认url前缀，根据部署设置自行修改
+    public final static String FILE_UPLOAD_DIC = System.getProperty("user.dir") + "/upload/";//上传文件的默认url前缀，默认为项目根目录下的upload文件夹
 
     public final static int INDEX_CAROUSEL_NUMBER = 5;//首页轮播图数量(可根据自身需求修改)
 
