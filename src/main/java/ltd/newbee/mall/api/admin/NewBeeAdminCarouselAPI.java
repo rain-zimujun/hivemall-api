@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import ltd.newbee.mall.common.RedisConstants;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -44,6 +46,9 @@ public class NewBeeAdminCarouselAPI {
 
     @Resource
     NewBeeMallCarouselService newBeeMallCarouselService;
+
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
 
     /**
      * 列表
@@ -72,8 +77,11 @@ public class NewBeeAdminCarouselAPI {
         log.info("adminUser:{}", adminUser.toString());
         Carousel carousel = new Carousel();
         BeanUtil.copyProperties(carouselAddParam, carousel);
+        carousel.setCreateUser(Math.toIntExact(adminUser.getAdminUserId()));
+        carousel.setUpdateUser(Math.toIntExact(adminUser.getAdminUserId()));
         String result = newBeeMallCarouselService.saveCarousel(carousel);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
+            clearIndexCache();
             return Result.ok();
         } else {
             return Result.fail(result);
@@ -90,8 +98,10 @@ public class NewBeeAdminCarouselAPI {
         log.info("adminUser:{}", adminUser.toString());
         Carousel carousel = new Carousel();
         BeanUtil.copyProperties(carouselEditParam, carousel);
+        carousel.setUpdateUser(Math.toIntExact(adminUser.getAdminUserId()));
         String result = newBeeMallCarouselService.updateCarousel(carousel);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
+            clearIndexCache();
             return Result.ok();
         } else {
             return Result.fail(result);
@@ -123,10 +133,22 @@ public class NewBeeAdminCarouselAPI {
             return Result.fail("参数异常！");
         }
         if (newBeeMallCarouselService.deleteBatch(batchIdParam.getIds())) {
+            clearIndexCache();
             return Result.ok();
         } else {
             return Result.fail("删除失败");
         }
     }
 
+    /**
+     * 清除首页缓存
+     */
+    private void clearIndexCache() {
+        try {
+            stringRedisTemplate.delete(RedisConstants.INDEX_INFO_KEY);
+            log.debug("首页缓存已清除, key={}", RedisConstants.INDEX_INFO_KEY);
+        } catch (Exception e) {
+            log.warn("首页缓存清除异常, key={}", RedisConstants.INDEX_INFO_KEY, e);
+        }
+    }
 }

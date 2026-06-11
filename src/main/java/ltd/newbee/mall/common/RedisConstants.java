@@ -35,4 +35,16 @@ public class RedisConstants {
     /** 分类缓存空值 TTL（秒） */
     public static final long CATEGORY_CACHE_NULL_TTL_SECONDS = 300;
 
+    /** 首页缓存 key — index:infos */
+    public static final String INDEX_INFO_KEY = "index:infos";
+
+    /** 首页缓存 TTL 基数（秒） — 30 分钟 */
+    public static final long INDEX_INFO_TTL_SECONDS = 1800;
+
+    /** 首页缓存 TTL 随机偏移上限（秒） — 10 分钟 */
+    public static final long INDEX_INFO_TTL_OFFSET_SECONDS = 600;
+
+    /** 首页缓存空值 TTL（秒） — 5 分钟 */
+    public static final long INDEX_INFO_NULL_TTL_SECONDS = 300;
+
 }
