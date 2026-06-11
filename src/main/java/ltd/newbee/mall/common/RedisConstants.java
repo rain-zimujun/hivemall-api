@@ -20,4 +20,19 @@ public class RedisConstants {
     /** Token 过期时间（毫秒） — 48 小时 */
     public static final long TOKEN_EXPIRE_MILLIS = 48 * 60 * 60 * 1000L;
 
+    /** 分类缓存前缀 — 按级别: category:level:{level} */
+    public static final String CATEGORY_LEVEL_KEY = "category:level:";
+
+    /** 分类缓存前缀 — 预组装首页分类树 */
+    public static final String CATEGORY_TREE_KEY = "category:tree:index";
+
+    /** 分类缓存 TTL 基数（秒） */
+    public static final long CATEGORY_CACHE_TTL_SECONDS = 12 * 3600;
+
+    /** 分类缓存 TTL 随机偏移上限（秒） */
+    public static final long CATEGORY_CACHE_TTL_OFFSET_SECONDS = 3600;
+
+    /** 分类缓存空值 TTL（秒） */
+    public static final long CATEGORY_CACHE_NULL_TTL_SECONDS = 300;
+
 }

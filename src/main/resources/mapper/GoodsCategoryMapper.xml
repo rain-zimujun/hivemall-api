@@ -83,6 +83,14 @@ Copyright (c) 2019-2021 十三 all rights reserved.
             limit #{number}
         </if>
     </select>
+    <select id="selectByLevel" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from tb_newbee_mall_goods_category
+        where category_level = #{categoryLevel,jdbcType=TINYINT}
+        and is_deleted = 0
+        order by category_rank desc
+    </select>
     <update id="deleteByPrimaryKey" parameterType="java.lang.Long">
     update tb_newbee_mall_goods_category set is_deleted=1
     where category_id = #{categoryId,jdbcType=BIGINT} and is_deleted=0

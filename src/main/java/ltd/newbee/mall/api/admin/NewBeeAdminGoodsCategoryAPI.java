@@ -115,6 +115,8 @@ public class NewBeeAdminGoodsCategoryAPI {
         log.info("adminUser:{}", adminUser.toString());
         GoodsCategory goodsCategory = new GoodsCategory();
         BeanUtil.copyProperties(goodsCategoryAddParam, goodsCategory);
+        goodsCategory.setCreateUser(adminUser.getAdminUserId().intValue());
+        goodsCategory.setUpdateUser(adminUser.getAdminUserId().intValue());
         String result = newBeeMallCategoryService.saveCategory(goodsCategory);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
             return Result.ok();
@@ -133,6 +135,7 @@ public class NewBeeAdminGoodsCategoryAPI {
         log.info("adminUser:{}", adminUser.toString());
         GoodsCategory goodsCategory = new GoodsCategory();
         BeanUtil.copyProperties(goodsCategoryEditParam, goodsCategory);
+        goodsCategory.setUpdateUser(adminUser.getAdminUserId().intValue());
         String result = newBeeMallCategoryService.updateGoodsCategory(goodsCategory);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
             return Result.ok();

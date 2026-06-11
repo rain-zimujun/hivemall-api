@@ -86,6 +86,8 @@ public class NewBeeAdminGoodsInfoAPI {
         log.info("adminUser:{}", adminUser.toString());
         NewBeeMallGoods newBeeMallGoods = new NewBeeMallGoods();
         BeanUtil.copyProperties(goodsAddParam, newBeeMallGoods);
+        newBeeMallGoods.setCreateUser(adminUser.getAdminUserId().intValue());
+        newBeeMallGoods.setUpdateUser(adminUser.getAdminUserId().intValue());
         String result = newBeeMallGoodsService.saveNewBeeMallGoods(newBeeMallGoods);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
             return Result.ok();
@@ -104,6 +106,7 @@ public class NewBeeAdminGoodsInfoAPI {
         log.info("adminUser:{}", adminUser.toString());
         NewBeeMallGoods newBeeMallGoods = new NewBeeMallGoods();
         BeanUtil.copyProperties(goodsEditParam, newBeeMallGoods);
+        newBeeMallGoods.setUpdateUser(adminUser.getAdminUserId().intValue());
         String result = newBeeMallGoodsService.updateNewBeeMallGoods(newBeeMallGoods);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
             return Result.ok();

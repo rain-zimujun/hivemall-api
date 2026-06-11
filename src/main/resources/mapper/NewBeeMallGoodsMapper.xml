@@ -101,7 +101,7 @@ Copyright (c) 2019-2021 十三 all rights reserved.
                 and create_time &lt; #{endTime}
             </if>
         </where>
-        order by goods_id desc
+        order by goods_id
         <if test="start!=null and limit!=null">
             limit #{start},#{limit}
         </if>
