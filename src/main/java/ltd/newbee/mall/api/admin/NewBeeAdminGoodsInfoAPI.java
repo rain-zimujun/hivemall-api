@@ -114,6 +114,7 @@ public class NewBeeAdminGoodsInfoAPI {
         String result = newBeeMallGoodsService.updateNewBeeMallGoods(newBeeMallGoods);
         if (ServiceResultEnum.SUCCESS.getResult().equals(result)) {
             clearIndexCache();
+            clearGoodsDetailCache(goodsEditParam.getGoodsId());
             return Result.ok();
         } else {
             return Result.fail(result);
@@ -166,6 +167,9 @@ public class NewBeeAdminGoodsInfoAPI {
         }
         if (newBeeMallGoodsService.batchUpdateSellStatus(batchIdParam.getIds(), sellStatus)) {
             clearIndexCache();
+            for (Long id : batchIdParam.getIds()) {
+                clearGoodsDetailCache(id);
+            }
             return Result.ok();
         } else {
             return Result.fail("修改失败");
@@ -181,6 +185,19 @@ public class NewBeeAdminGoodsInfoAPI {
             log.debug("首页缓存已清除, key={}", RedisConstants.INDEX_INFO_KEY);
         } catch (Exception e) {
             log.warn("首页缓存清除异常, key={}", RedisConstants.INDEX_INFO_KEY, e);
+        }
+    }
+
+    /**
+     * 清除商品详情缓存
+     */
+    private void clearGoodsDetailCache(Long goodsId) {
+        String key = "goods:detail:" + goodsId;
+        try {
+            stringRedisTemplate.delete(key);
+            log.debug("商品详情缓存已清除, key={}", key);
+        } catch (Exception e) {
+            log.warn("商品详情缓存清除异常, key={}", key, e);
         }
     }
 }

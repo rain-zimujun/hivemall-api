@@ -8,29 +8,34 @@
  */
 package ltd.newbee.mall.api.mall;
 
+import cn.hutool.json.JSONUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import ltd.newbee.mall.common.Constants;
-import ltd.newbee.mall.common.IndexConfigTypeEnum;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import ltd.newbee.mall.api.mall.vo.IndexInfoVO;
 import ltd.newbee.mall.api.mall.vo.NewBeeMallIndexCarouselVO;
 import ltd.newbee.mall.api.mall.vo.NewBeeMallIndexConfigGoodsVO;
+import ltd.newbee.mall.common.Constants;
+import ltd.newbee.mall.common.IndexConfigTypeEnum;
+import ltd.newbee.mall.common.RedisConstants;
 import ltd.newbee.mall.service.NewBeeMallCarouselService;
 import ltd.newbee.mall.service.NewBeeMallIndexConfigService;
 import ltd.newbee.mall.util.Result;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import cn.hutool.json.JSONUtil;
-import jakarta.annotation.Resource;
-import lombok.extern.slf4j.Slf4j;
-import ltd.newbee.mall.common.RedisConstants;
-import org.springframework.data.redis.core.StringRedisTemplate;
-
-import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @Tag(name = "1.新蜂商城首页接口")
@@ -47,55 +52,116 @@ public class NewBeeMallIndexAPI {
     @Resource
     private StringRedisTemplate stringRedisTemplate;
 
+    @Resource
+    private RedissonClient redissonClient;
+
+    /** 缓存重建线程池 */
+    private static final ThreadPoolExecutor CACHE_REBUILD_EXECUTOR = new ThreadPoolExecutor(
+            2, 4, 60, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(10),
+            new ThreadPoolExecutor.DiscardPolicy()
+    );
+
     @GetMapping("/index-infos")
     @Operation(summary = "获取首页数据", description = "轮播图、新品、推荐等")
     public Result<IndexInfoVO> indexInfo() {
-        // 1. 查 Redis 缓存
+        // 1. 查 Redis Hash
         try {
-            String json = stringRedisTemplate.opsForValue().get(RedisConstants.INDEX_INFO_KEY);
-            if (json != null) {
-                log.debug("cache hit, key={}", RedisConstants.INDEX_INFO_KEY);
-                return Result.ok(JSONUtil.toBean(json, IndexInfoVO.class));
+            Map<Object, Object> cache = stringRedisTemplate.opsForHash().entries(RedisConstants.INDEX_INFO_KEY);
+            if (!cache.isEmpty()) {
+                String dataJson = (String) cache.get("data");
+                String expireTimeStr = (String) cache.get("expireTime");
+                if (dataJson != null && expireTimeStr != null) {
+                    long expireTime = Long.parseLong(expireTimeStr);
+                    // 逻辑过期 → 异步重建，返回旧数据
+                    if (expireTime < System.currentTimeMillis()) {
+                        log.debug("cache expired, key={}", RedisConstants.INDEX_INFO_KEY);
+                        tryRebuildIndexCache();
+                    } else {
+                        log.debug("cache hit, key={}", RedisConstants.INDEX_INFO_KEY);
+                    }
+                    return Result.ok(JSONUtil.toBean(dataJson, IndexInfoVO.class));
+                }
             }
             log.debug("cache miss, key={}", RedisConstants.INDEX_INFO_KEY);
         } catch (Exception e) {
             log.warn("Redis 读取首页缓存异常, 回退 DB, key={}", RedisConstants.INDEX_INFO_KEY, e);
         }
 
-        // 2. 未命中 → 4 次 DB 查询 + 组装
-        IndexInfoVO indexInfoVO = new IndexInfoVO();
-        List<NewBeeMallIndexCarouselVO> carousels = newBeeMallCarouselService.getCarouselsForIndex(Constants.INDEX_CAROUSEL_NUMBER);
-        List<NewBeeMallIndexConfigGoodsVO> hotGoodses = newBeeMallIndexConfigService.getConfigGoodsesForIndex(IndexConfigTypeEnum.INDEX_GOODS_HOT.getType(), Constants.INDEX_GOODS_HOT_NUMBER);
-        List<NewBeeMallIndexConfigGoodsVO> newGoodses = newBeeMallIndexConfigService.getConfigGoodsesForIndex(IndexConfigTypeEnum.INDEX_GOODS_NEW.getType(), Constants.INDEX_GOODS_NEW_NUMBER);
-        List<NewBeeMallIndexConfigGoodsVO> recommendGoodses = newBeeMallIndexConfigService.getConfigGoodsesForIndex(IndexConfigTypeEnum.INDEX_GOODS_RECOMMOND.getType(), Constants.INDEX_GOODS_RECOMMOND_NUMBER);
-        indexInfoVO.setCarousels(carousels);
-        indexInfoVO.setHotGoodses(hotGoodses);
-        indexInfoVO.setNewGoodses(newGoodses);
-        indexInfoVO.setRecommendGoodses(recommendGoodses);
-
-        // 3. 写入缓存（空值也缓存，防穿透）
-        cacheIndexInfo(indexInfoVO);
-
+        // 2. 冷启动（无缓存）→ 同步查 DB + 写缓存
+        IndexInfoVO indexInfoVO = loadIndexInfoFromDB();
+        saveIndexInfoToCache(indexInfoVO, false);
         return Result.ok(indexInfoVO);
     }
 
     /**
-     * 首页数据写入 Redis 缓存
+     * 异步重建缓存（逻辑过期时调用）
      */
-    private void cacheIndexInfo(IndexInfoVO indexInfoVO) {
+    private void tryRebuildIndexCache() {
+        RLock lock = redissonClient.getLock(RedisConstants.INDEX_INFO_KEY + ":lock");
+        // 非阻塞 tryLock，拿不到说明别的线程已在重建
+        try {
+            if (lock.tryLock(0, 30, TimeUnit.SECONDS)) {
+                CACHE_REBUILD_EXECUTOR.submit(() -> {
+                    try {
+                        log.debug("cache rebuilding, key={}", RedisConstants.INDEX_INFO_KEY);
+                        IndexInfoVO indexInfoVO = loadIndexInfoFromDB();
+                        saveIndexInfoToCache(indexInfoVO, true);
+                        log.debug("cache rebuilt, key={}", RedisConstants.INDEX_INFO_KEY);
+                    } catch (Exception e) {
+                        log.error("缓存重建异常, key={}", RedisConstants.INDEX_INFO_KEY, e);
+                    } finally {
+                        lock.unlock();
+                    }
+                });
+            }
+        } catch (Exception e) {
+            log.warn("获取重建锁异常, key={}", RedisConstants.INDEX_INFO_KEY, e);
+        }
+    }
+
+    /**
+     * 从 DB 查询首页数据
+     */
+    private IndexInfoVO loadIndexInfoFromDB() {
+        IndexInfoVO indexInfoVO = new IndexInfoVO();
+        List<NewBeeMallIndexCarouselVO> carousels = newBeeMallCarouselService.getCarouselsForIndex(Constants.INDEX_CAROUSEL_NUMBER);
+        List<NewBeeMallIndexConfigGoodsVO> hotGoodses = newBeeMallIndexConfigService.getConfigGoodsesForIndex(
+                IndexConfigTypeEnum.INDEX_GOODS_HOT.getType(), Constants.INDEX_GOODS_HOT_NUMBER);
+        List<NewBeeMallIndexConfigGoodsVO> newGoodses = newBeeMallIndexConfigService.getConfigGoodsesForIndex(
+                IndexConfigTypeEnum.INDEX_GOODS_NEW.getType(), Constants.INDEX_GOODS_NEW_NUMBER);
+        List<NewBeeMallIndexConfigGoodsVO> recommendGoodses = newBeeMallIndexConfigService.getConfigGoodsesForIndex(
+                IndexConfigTypeEnum.INDEX_GOODS_RECOMMOND.getType(), Constants.INDEX_GOODS_RECOMMOND_NUMBER);
+        indexInfoVO.setCarousels(carousels);
+        indexInfoVO.setHotGoodses(hotGoodses);
+        indexInfoVO.setNewGoodses(newGoodses);
+        indexInfoVO.setRecommendGoodses(recommendGoodses);
+        return indexInfoVO;
+    }
+
+    /**
+     * 首页数据写入 Redis Hash（含逻辑过期时间）
+     */
+    private void saveIndexInfoToCache(IndexInfoVO indexInfoVO, boolean isRebuild) {
         boolean isEmpty = indexInfoVO.getCarousels() == null || indexInfoVO.getCarousels().isEmpty();
-        long ttl = isEmpty
+        long ttlSeconds = isEmpty
                 ? RedisConstants.INDEX_INFO_NULL_TTL_SECONDS
                 : RedisConstants.INDEX_INFO_TTL_SECONDS
                         + ThreadLocalRandom.current().nextLong(0, RedisConstants.INDEX_INFO_TTL_OFFSET_SECONDS);
+        // 非重建（冷启动）时仍保留物理 TTL 作为最终兜底
+        // 重建时物理 TTL 不设，靠逻辑过期控制
+        Map<String, String> hash = new HashMap<>();
+        hash.put("data", JSONUtil.toJsonStr(indexInfoVO));
+        hash.put("expireTime", String.valueOf(System.currentTimeMillis() + ttlSeconds * 1000));
         try {
-            stringRedisTemplate.opsForValue().set(
-                    RedisConstants.INDEX_INFO_KEY,
-                    JSONUtil.toJsonStr(indexInfoVO),
-                    Duration.ofSeconds(ttl));
-            log.debug("cache set, key={}, ttl={}s", RedisConstants.INDEX_INFO_KEY, ttl);
+            stringRedisTemplate.opsForHash().putAll(RedisConstants.INDEX_INFO_KEY, hash);
+            if (!isRebuild) {
+                // 冷启动时加物理 TTL 兜底（防逻辑过期机制自身出问题导致缓存永远不刷新）
+                stringRedisTemplate.expire(RedisConstants.INDEX_INFO_KEY, java.time.Duration.ofSeconds(ttlSeconds));
+            }
+            log.debug("cache saved, key={}, ttl={}s, rebuild={}", RedisConstants.INDEX_INFO_KEY, ttlSeconds, isRebuild);
         } catch (Exception e) {
-            log.warn("Redis 写入首页缓存异常, 跳过, key={}", RedisConstants.INDEX_INFO_KEY, e);
+            log.warn("Redis 写入首页缓存异常, key={}", RedisConstants.INDEX_INFO_KEY, e);
         }
     }
 }

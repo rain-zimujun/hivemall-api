@@ -23,6 +23,8 @@ import ltd.newbee.mall.service.NewBeeMallCategoryService;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -30,7 +32,10 @@ import org.springframework.util.CollectionUtils;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static java.util.stream.Collectors.groupingBy;
@@ -45,33 +50,71 @@ public class NewBeeMallCategoryServiceImpl implements NewBeeMallCategoryService 
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
+    @Autowired
+    private RedissonClient redissonClient;
+
+    /** 缓存重建线程池 */
+    private static final ThreadPoolExecutor CACHE_REBUILD_EXECUTOR = new ThreadPoolExecutor(
+            2, 4, 60, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(10),
+            new ThreadPoolExecutor.DiscardPolicy()
+    );
+
     // ==================== 读操作 ====================
 
     @Override
     public List<NewBeeMallIndexCategoryVO> getCategoriesForIndex() {
-        // 1. 尝试从 Redis 取预组装树
+        // 1. 从 Redis Hash 查预组装树（逻辑过期）
         try {
-            String json = stringRedisTemplate.opsForValue().get(RedisConstants.CATEGORY_TREE_KEY);
-            if (json != null) {
-                log.debug("cache hit, key={}", RedisConstants.CATEGORY_TREE_KEY);
-                return JSONUtil.toList(json, NewBeeMallIndexCategoryVO.class);
+            Map<Object, Object> cache = stringRedisTemplate.opsForHash().entries(RedisConstants.CATEGORY_TREE_KEY);
+            if (!cache.isEmpty()) {
+                String dataJson = (String) cache.get("data");
+                String expireTimeStr = (String) cache.get("expireTime");
+                if (dataJson != null && expireTimeStr != null) {
+                    long expireTime = Long.parseLong(expireTimeStr);
+                    if (expireTime < System.currentTimeMillis()) {
+                        log.debug("cache expired, key={}", RedisConstants.CATEGORY_TREE_KEY);
+                        tryRebuildCategoryTree();
+                    } else {
+                        log.debug("cache hit, key={}", RedisConstants.CATEGORY_TREE_KEY);
+                    }
+                    return JSONUtil.toList(dataJson, NewBeeMallIndexCategoryVO.class);
+                }
             }
             log.debug("cache miss, key={}", RedisConstants.CATEGORY_TREE_KEY);
         } catch (Exception e) {
             log.warn("Redis read异常, 回退DB, key={}", RedisConstants.CATEGORY_TREE_KEY, e);
         }
 
-        // 2. 缓存未命中或异常 → 跑原有 DB + 组装逻辑
+        // 2. 冷启动（无缓存）→ 同步查 DB + 写缓存
         List<NewBeeMallIndexCategoryVO> result = buildCategoryTree();
-
-        // 3. 写入 Redis 缓存
-        if (result != null) {
-            cacheTree(result);
-        } else {
-            // DB 无数据也缓存空列表，防止穿透
-            cacheTree(Collections.emptyList());
-        }
+        saveCategoryTreeToCache(result != null ? result : Collections.emptyList(), false);
         return result;
+    }
+
+    /**
+     * 异步重建分类树缓存（逻辑过期时调用）
+     */
+    private void tryRebuildCategoryTree() {
+        RLock lock = redissonClient.getLock(RedisConstants.CATEGORY_TREE_KEY + ":lock");
+        try {
+            if (lock.tryLock(0, 30, TimeUnit.SECONDS)) {
+                CACHE_REBUILD_EXECUTOR.submit(() -> {
+                    try {
+                        log.debug("cache rebuilding, key={}", RedisConstants.CATEGORY_TREE_KEY);
+                        List<NewBeeMallIndexCategoryVO> tree = buildCategoryTree();
+                        saveCategoryTreeToCache(tree != null ? tree : Collections.emptyList(), true);
+                        log.debug("cache rebuilt, key={}", RedisConstants.CATEGORY_TREE_KEY);
+                    } catch (Exception e) {
+                        log.error("缓存重建异常, key={}", RedisConstants.CATEGORY_TREE_KEY, e);
+                    } finally {
+                        lock.unlock();
+                    }
+                });
+            }
+        } catch (Exception e) {
+            log.warn("获取重建锁异常, key={}", RedisConstants.CATEGORY_TREE_KEY, e);
+        }
     }
 
     @Override
@@ -265,17 +308,24 @@ public class NewBeeMallCategoryServiceImpl implements NewBeeMallCategoryService 
     }
 
     /**
-     * 预组装树写入缓存
+     * 预组装树写入 Redis Hash（含逻辑过期时间）
      */
-    private void cacheTree(List<NewBeeMallIndexCategoryVO> tree) {
+    private void saveCategoryTreeToCache(List<NewBeeMallIndexCategoryVO> tree, boolean isRebuild) {
         String key = RedisConstants.CATEGORY_TREE_KEY;
-        long ttl = tree.isEmpty()
+        long ttlSeconds = tree.isEmpty()
                 ? RedisConstants.CATEGORY_CACHE_NULL_TTL_SECONDS
                 : RedisConstants.CATEGORY_CACHE_TTL_SECONDS
                         + ThreadLocalRandom.current().nextLong(0, RedisConstants.CATEGORY_CACHE_TTL_OFFSET_SECONDS);
+        Map<String, String> hash = new HashMap<>();
+        hash.put("data", JSONUtil.toJsonStr(tree));
+        hash.put("expireTime", String.valueOf(System.currentTimeMillis() + ttlSeconds * 1000));
         try {
-            stringRedisTemplate.opsForValue().set(key, JSONUtil.toJsonStr(tree), Duration.ofSeconds(ttl));
-            log.debug("cache set, key={}, ttl={}s", key, ttl);
+            stringRedisTemplate.opsForHash().putAll(key, hash);
+            if (!isRebuild) {
+                // 冷启动时加物理 TTL 兜底
+                stringRedisTemplate.expire(key, Duration.ofSeconds(ttlSeconds));
+            }
+            log.debug("cache saved, key={}, ttl={}s, rebuild={}", key, ttlSeconds, isRebuild);
         } catch (Exception e) {
             log.warn("Redis write异常, 跳过, key={}", key, e);
         }
