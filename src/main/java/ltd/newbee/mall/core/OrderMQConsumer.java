@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +54,7 @@ public class OrderMQConsumer {
     private StringRedisTemplate stringRedisTemplate;
 
     @RabbitListener(queues = RabbitMQConstants.ORDER_QUEUE)
+    @Transactional(rollbackFor = Exception.class)
     public void handleOrderCreate(Message message) {
         String body = new String(message.getBody());
         OrderMessage orderMsg;
