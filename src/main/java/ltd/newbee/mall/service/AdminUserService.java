@@ -8,17 +8,20 @@
  */
 package ltd.newbee.mall.service;
 
+import ltd.newbee.mall.common.TokenDTO;
 import ltd.newbee.mall.entity.AdminUser;
 
 public interface AdminUserService {
 
     /**
-     * 登录
-     * @param userName
-     * @param password
-     * @return
+     * 登录（返回双 Token）
      */
-    String login(String userName, String password);
+    TokenDTO login(String userName, String password);
+
+    /**
+     * 刷新 accessToken（refreshToken 一次性，滑动续期）
+     */
+    TokenDTO refreshAccessToken(String refreshToken);
 
     /**
      * 获取用户信息

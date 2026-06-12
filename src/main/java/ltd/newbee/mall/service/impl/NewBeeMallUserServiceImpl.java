@@ -7,6 +7,7 @@ import ltd.newbee.mall.api.mall.param.MallUserUpdateParam;
 import ltd.newbee.mall.common.Constants;
 import ltd.newbee.mall.common.NewBeeMallException;
 import ltd.newbee.mall.common.ServiceResultEnum;
+import ltd.newbee.mall.common.TokenDTO;
 import ltd.newbee.mall.dao.MallUserMapper;
 import ltd.newbee.mall.entity.MallUser;
 import ltd.newbee.mall.service.NewBeeMallUserService;
@@ -21,7 +22,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static ltd.newbee.mall.common.RedisConstants.MALL_TOKEN_KEY;
-import static ltd.newbee.mall.common.RedisConstants.TOKEN_EXPIRE_HOURS;
+import static ltd.newbee.mall.common.RedisConstants.ACCESS_TOKEN_EXPIRE_MINUTES;
+import static ltd.newbee.mall.common.RedisConstants.REFRESH_TOKEN_KEY;
+import static ltd.newbee.mall.common.RedisConstants.REFRESH_TOKEN_EXPIRE_HOURS;
 
 @Service
 public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
@@ -49,24 +52,64 @@ public class NewBeeMallUserServiceImpl implements NewBeeMallUserService {
     }
 
     @Override
-    public String login(String loginName, String passwordMD5) {
+    public TokenDTO login(String loginName, String passwordMD5) {
         MallUser user = mallUserMapper.selectByLoginNameAndPasswd(loginName, passwordMD5);
         if (user != null) {
             if (user.getLockedFlag() == 1) {
-                return ServiceResultEnum.LOGIN_USER_LOCKED_ERROR.getResult();
+                return null;
             }
-            // 生成 token 并存入 Redis Hash
-            String token = getNewToken(System.currentTimeMillis() + "", user.getUserId());
+            Long userId = user.getUserId();
+
+            // 生成 accessToken（30 分钟）
+            String accessToken = getNewToken(System.currentTimeMillis() + "", userId);
             MallUserDTO userDTO = BeanUtil.copyProperties(user, MallUserDTO.class);
             Map<String, Object> userMap = BeanUtil.beanToMap(userDTO, new HashMap<>(),
                     CopyOptions.create()
                             .setIgnoreNullValue(true)
-                            .setFieldValueEditor((fieldName, value) -> value.toString()));
-            stringRedisTemplate.opsForHash().putAll(MALL_TOKEN_KEY + token, userMap);
-            stringRedisTemplate.expire(MALL_TOKEN_KEY + token, TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
-            return token;
+                            .setFieldValueEditor((fieldName, v) -> v.toString()));
+            stringRedisTemplate.opsForHash().putAll(MALL_TOKEN_KEY + accessToken, userMap);
+            stringRedisTemplate.expire(MALL_TOKEN_KEY + accessToken, ACCESS_TOKEN_EXPIRE_MINUTES, TimeUnit.MINUTES);
+
+            // 生成 refreshToken（7 天），存储用户信息用于拦截器自动续期
+            String refreshToken = getNewToken(System.currentTimeMillis() + "", userId);
+            String refreshValue = "mall|" + userId + "|" + cn.hutool.json.JSONUtil.toJsonStr(userDTO);
+            stringRedisTemplate.opsForValue().set(REFRESH_TOKEN_KEY + refreshToken,
+                    refreshValue, REFRESH_TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+
+            return new TokenDTO(accessToken, refreshToken);
         }
-        return ServiceResultEnum.LOGIN_ERROR.getResult();
+        return null;
+    }
+
+    @Override
+    public TokenDTO refreshAccessToken(String refreshToken) {
+        String refreshKey = REFRESH_TOKEN_KEY + refreshToken;
+        String value = stringRedisTemplate.opsForValue().get(refreshKey);
+        if (value == null) return null;
+
+        String[] parts = value.split("\\|", 3);
+        if (parts.length < 2) return null;
+        Long userId = Long.parseLong(parts[1]);
+
+        stringRedisTemplate.delete(refreshKey);
+
+        MallUser user = mallUserMapper.selectByPrimaryKey(userId);
+        if (user == null) return null;
+
+        String newAccessToken = getNewToken(System.currentTimeMillis() + "", userId);
+        MallUserDTO userDTO = BeanUtil.copyProperties(user, MallUserDTO.class);
+        Map<String, Object> userMap = BeanUtil.beanToMap(userDTO, new HashMap<>(),
+                CopyOptions.create().setIgnoreNullValue(true)
+                        .setFieldValueEditor((fieldName, v) -> v.toString()));
+        stringRedisTemplate.opsForHash().putAll(MALL_TOKEN_KEY + newAccessToken, userMap);
+        stringRedisTemplate.expire(MALL_TOKEN_KEY + newAccessToken, ACCESS_TOKEN_EXPIRE_MINUTES, TimeUnit.MINUTES);
+
+        String newRefreshToken = getNewToken(System.currentTimeMillis() + "", userId);
+        String newValue = "mall|" + userId + "|" + cn.hutool.json.JSONUtil.toJsonStr(userDTO);
+        stringRedisTemplate.opsForValue().set(REFRESH_TOKEN_KEY + newRefreshToken,
+                newValue, REFRESH_TOKEN_EXPIRE_HOURS, TimeUnit.HOURS);
+
+        return new TokenDTO(newAccessToken, newRefreshToken);
     }
 
     @Override

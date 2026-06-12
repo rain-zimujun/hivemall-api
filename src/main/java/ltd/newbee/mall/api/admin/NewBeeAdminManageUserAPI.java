@@ -16,19 +16,20 @@ import ltd.newbee.mall.api.admin.param.UpdateAdminNameParam;
 import ltd.newbee.mall.api.admin.param.UpdateAdminPasswordParam;
 import ltd.newbee.mall.common.Constants;
 import ltd.newbee.mall.common.ServiceResultEnum;
+import ltd.newbee.mall.common.TokenDTO;
 import ltd.newbee.mall.entity.AdminUser;
 import ltd.newbee.mall.config.annotation.TokenToAdminUser;
 import ltd.newbee.mall.service.AdminUserService;
 import ltd.newbee.mall.util.Result;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.Map;
 import org.springframework.util.StringUtils;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 /**
@@ -47,16 +48,17 @@ public class NewBeeAdminManageUserAPI {
     private AdminUserService adminUserService;
 
     @RequestMapping(value = "/adminUser/login", method = RequestMethod.POST)
-    public Result<String> login(@RequestBody @Valid AdminLoginParam adminLoginParam) {
-        String loginResult = adminUserService.login(adminLoginParam.getUserName(), adminLoginParam.getPasswordMd5());
-        log.info("manage login api,adminName={},loginResult={}", adminLoginParam.getUserName(), loginResult);
+    public Result<Map<String, String>> login(@RequestBody @Valid AdminLoginParam adminLoginParam,
+                                             HttpServletResponse response) {
+        TokenDTO tokens = adminUserService.login(adminLoginParam.getUserName(), adminLoginParam.getPasswordMd5());
+        log.info("manage login api,adminName={}", adminLoginParam.getUserName());
 
-        //登录成功
-        if (StringUtils.hasText(loginResult) && loginResult.length() == Constants.TOKEN_LENGTH) {
-            return Result.ok(loginResult);
+        if (tokens != null) {
+            response.addHeader("Set-Cookie", buildRefreshCookie(tokens.getRefreshToken()));
+            return Result.ok(Map.of("accessToken", tokens.getAccessToken(),
+                    "refreshToken", tokens.getRefreshToken()));
         }
-        //登录失败
-        return Result.fail(loginResult);
+        return Result.fail(ServiceResultEnum.LOGIN_ERROR.getResult());
     }
 
     @RequestMapping(value = "/adminUser/profile", method = RequestMethod.GET)
@@ -90,11 +92,33 @@ public class NewBeeAdminManageUserAPI {
     }
 
     @RequestMapping(value = "/logout", method = RequestMethod.DELETE)
-    public Result logout(@TokenToAdminUser AdminUser adminUser, HttpServletRequest request) {
+    public Result logout(@TokenToAdminUser AdminUser adminUser, HttpServletRequest request,
+                         HttpServletResponse response) {
         log.info("adminUser:{}", adminUser.toString());
         String token = request.getHeader("token");
         adminUserService.logout(adminUser.getAdminUserId(), token);
+        // 清除 Cookie 中的 refreshToken
+        response.addHeader("Set-Cookie", "refreshToken=; Path=/; HttpOnly; Max-Age=0");
         return Result.ok();
+    }
+
+    // ==================== 私有方法 ====================
+
+    private String buildRefreshCookie(String refreshToken) {
+        return "refreshToken=" + refreshToken
+                + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (168 * 3600);
+    }
+
+    private String extractRefreshToken(HttpServletRequest request) {
+        jakarta.servlet.http.Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (jakarta.servlet.http.Cookie cookie : cookies) {
+                if ("refreshToken".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        return null;
     }
 
 }

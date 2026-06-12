@@ -16,6 +16,7 @@ import ltd.newbee.mall.api.mall.param.MallUserRegisterParam;
 import ltd.newbee.mall.api.mall.param.MallUserUpdateParam;
 import ltd.newbee.mall.common.Constants;
 import ltd.newbee.mall.common.ServiceResultEnum;
+import ltd.newbee.mall.common.TokenDTO;
 import ltd.newbee.mall.config.annotation.TokenToMallUser;
 import ltd.newbee.mall.api.mall.vo.NewBeeMallUserVO;
 import ltd.newbee.mall.entity.MallUser;
@@ -23,11 +24,14 @@ import ltd.newbee.mall.service.NewBeeMallUserService;
 import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.*;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 @Slf4j
@@ -40,30 +44,31 @@ public class NewBeeMallPersonalAPI {
     private NewBeeMallUserService newBeeMallUserService;
 
     @PostMapping("/user/login")
-    @Operation(summary = "登录接口", description = "返回token")
-    public Result<String> login(@RequestBody @Valid MallUserLoginParam mallUserLoginParam) {
+    @Operation(summary = "登录接口", description = "返回 accessToken + refreshToken, 同时 Set-Cookie")
+    public Result<Map<String, String>> login(@RequestBody @Valid MallUserLoginParam mallUserLoginParam,
+                                             HttpServletResponse response) {
         if (!NumberUtil.isPhone(mallUserLoginParam.getLoginName())){
             return Result.fail(ServiceResultEnum.LOGIN_NAME_IS_NOT_PHONE.getResult());
         }
-        String loginResult = newBeeMallUserService.login(mallUserLoginParam.getLoginName(), mallUserLoginParam.getPasswordMd5());
+        TokenDTO tokens = newBeeMallUserService.login(mallUserLoginParam.getLoginName(), mallUserLoginParam.getPasswordMd5());
+        log.info("login api,loginName={}", mallUserLoginParam.getLoginName());
 
-        log.info("login api,loginName={},loginResult={}", mallUserLoginParam.getLoginName(), loginResult);
-
-        //登录成功
-        if (StringUtils.hasText(loginResult) && loginResult.length() == Constants.TOKEN_LENGTH) {
-            return Result.ok(loginResult);
+        if (tokens != null) {
+            response.addHeader("Set-Cookie", buildRefreshCookie(tokens.getRefreshToken()));
+            return Result.ok(Map.of("accessToken", tokens.getAccessToken(),
+                    "refreshToken", tokens.getRefreshToken()));
         }
-        //登录失败
-        return Result.fail(loginResult);
+        return Result.fail(ServiceResultEnum.LOGIN_ERROR.getResult());
     }
 
-
     @PostMapping("/user/logout")
-    @Operation(summary = "登出接口", description = "清除token")
-    public Result<String> logout(@TokenToMallUser MallUser loginMallUser, HttpServletRequest request) {
+    @Operation(summary = "登出接口", description = "清除 token 和 Cookie")
+    public Result<String> logout(@TokenToMallUser MallUser loginMallUser, HttpServletRequest request,
+                                 HttpServletResponse response) {
         String token = request.getHeader("token");
         log.info("logout api,userId={}", loginMallUser.getUserId());
         newBeeMallUserService.logout(loginMallUser.getUserId(), token);
+        response.addHeader("Set-Cookie", "refreshToken=; Path=/; HttpOnly; Max-Age=0");
         return Result.ok();
     }
 
@@ -106,5 +111,24 @@ public class NewBeeMallPersonalAPI {
         NewBeeMallUserVO mallUserVO = new NewBeeMallUserVO();
         BeanUtil.copyProperties(loginMallUser, mallUserVO);
         return Result.ok(mallUserVO);
+    }
+
+    // ==================== 私有方法 ====================
+
+    private String buildRefreshCookie(String refreshToken) {
+        return "refreshToken=" + refreshToken
+                + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (168 * 3600);
+    }
+
+    private String extractRefreshToken(HttpServletRequest request) {
+        jakarta.servlet.http.Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (jakarta.servlet.http.Cookie cookie : cookies) {
+                if ("refreshToken".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        return null;
     }
 }

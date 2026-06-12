@@ -9,6 +9,7 @@
 package ltd.newbee.mall.service;
 
 import ltd.newbee.mall.api.mall.param.MallUserUpdateParam;
+import ltd.newbee.mall.common.TokenDTO;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 
@@ -25,13 +26,14 @@ public interface NewBeeMallUserService {
 
 
     /**
-     * 登录
-     *
-     * @param loginName
-     * @param passwordMD5
-     * @return
+     * 登录（返回双 Token）
      */
-    String login(String loginName, String passwordMD5);
+    TokenDTO login(String loginName, String passwordMD5);
+
+    /**
+     * 刷新 accessToken
+     */
+    TokenDTO refreshAccessToken(String refreshToken);
 
     /**
      * 用户信息修改

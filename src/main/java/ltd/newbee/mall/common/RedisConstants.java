@@ -14,11 +14,21 @@ public class RedisConstants {
     /** Token Session 前缀 — 通过 token 值反向查找 userId */
     public static final String TOKEN_SESSION_KEY = "login:token:session:";
 
-    /** Token 过期时间 — 48 小时 */
+    /** AccessToken 过期时间 — 30 分钟 */
     public static final long TOKEN_EXPIRE_HOURS = 48;
+    public static final long ACCESS_TOKEN_EXPIRE_MINUTES = 30;
 
-    /** Token 过期时间（毫秒） — 48 小时 */
-    public static final long TOKEN_EXPIRE_MILLIS = 48 * 60 * 60 * 1000L;
+    /** AccessToken 过期时间（毫秒） — 30 分钟 */
+    public static final long ACCESS_TOKEN_EXPIRE_MILLIS = 30 * 60 * 1000L;
+
+    /** RefreshToken 前缀 — login:refresh:{token} */
+    public static final String REFRESH_TOKEN_KEY = "login:refresh:";
+
+    /** RefreshToken 过期时间 — 7 天 */
+    public static final long REFRESH_TOKEN_EXPIRE_HOURS = 168;
+
+    /** RefreshToken 过期时间（毫秒） — 7 天 */
+    public static final long REFRESH_TOKEN_EXPIRE_MILLIS = 168 * 60 * 60 * 1000L;
 
     /** 分类缓存前缀 — 按级别: category:level:{level} */
     public static final String CATEGORY_LEVEL_KEY = "category:level:";
