@@ -5,6 +5,28 @@ spring:
   config:
     import: optional:application-local.yml
 
+  rabbitmq:
+    host: localhost
+    port: 5672
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      retry:
+        enabled: true
+        max-attempts: 3
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 1
+        concurrency: 1
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+          multiplier: 2
+          max-interval: 30s
+        default-requeue-rejected: false
+
   datasource:
     name: newbee-mall-datasource
     driver-class-name: com.mysql.cj.jdbc.Driver

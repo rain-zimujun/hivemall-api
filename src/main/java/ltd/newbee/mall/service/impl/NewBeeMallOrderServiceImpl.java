@@ -245,8 +245,8 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         // 5. 生成订单号
         String orderNo = NumberUtil.genOrderNo(loginMallUser.getUserId());
 
-        // 6. 异步落库（线程池，失败自动回补 Redis 库存）
-        orderAsyncProcessor.submitOrder(orderNo, loginMallUser, address, myShoppingCartItems, priceTotal);
+        // 6. 发送 MQ 消息触发异步落库
+        orderAsyncProcessor.sendOrderMessage(orderNo, loginMallUser, address, myShoppingCartItems, priceTotal);
 
         return orderNo;
     }
