@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -72,7 +71,6 @@ public class NewBeeMallIndexConfigServiceImpl implements NewBeeMallIndexConfigSe
             //goodsId相同且不同id 不能继续修改
             return ServiceResultEnum.SAME_INDEX_CONFIG_EXIST.getResult();
         }
-        indexConfig.setUpdateTime(new Date());
         if (indexConfigMapper.updateByPrimaryKeySelective(indexConfig) > 0) {
             return ServiceResultEnum.SUCCESS.getResult();
         }

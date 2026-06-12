@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Service
@@ -62,7 +61,6 @@ public class NewBeeMallCarouselServiceImpl implements NewBeeMallCarouselService 
         temp.setCarouselRank(carousel.getCarouselRank());
         temp.setRedirectUrl(carousel.getRedirectUrl());
         temp.setCarouselUrl(carousel.getCarouselUrl());
-        temp.setUpdateTime(new Date());
         if (carouselMapper.updateByPrimaryKeySelective(temp) > 0) {
             return ServiceResultEnum.SUCCESS.getResult();
         }

@@ -19,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
 import java.util.List;
 
 @Service
@@ -38,13 +37,11 @@ public class NewBeeMallUserAddressServiceImpl implements NewBeeMallUserAddressSe
     @Override
     @Transactional
     public Boolean saveUserAddress(MallUserAddress mallUserAddress) {
-        Date now = new Date();
         if (mallUserAddress.getDefaultFlag().intValue() == 1) {
             //添加默认地址，需要将原有的默认地址修改掉
             MallUserAddress defaultAddress = userAddressMapper.getMyDefaultAddress(mallUserAddress.getUserId());
             if (defaultAddress != null) {
                 defaultAddress.setDefaultFlag((byte) 0);
-                defaultAddress.setUpdateTime(now);
                 int updateResult = userAddressMapper.updateByPrimaryKeySelective(defaultAddress);
                 if (updateResult < 1) {
                     //未更新成功
@@ -58,14 +55,12 @@ public class NewBeeMallUserAddressServiceImpl implements NewBeeMallUserAddressSe
     @Override
     public Boolean updateMallUserAddress(MallUserAddress mallUserAddress) {
         MallUserAddress tempAddress = getMallUserAddressById(mallUserAddress.getAddressId());
-        Date now = new Date();
         if (mallUserAddress.getDefaultFlag().intValue() == 1) {
             //修改为默认地址，需要将原有的默认地址修改掉
             MallUserAddress defaultAddress = userAddressMapper.getMyDefaultAddress(mallUserAddress.getUserId());
             if (defaultAddress != null && !defaultAddress.getAddressId().equals(tempAddress)) {
                 //存在默认地址且默认地址并不是当前修改的地址
                 defaultAddress.setDefaultFlag((byte) 0);
-                defaultAddress.setUpdateTime(now);
                 int updateResult = userAddressMapper.updateByPrimaryKeySelective(defaultAddress);
                 if (updateResult < 1) {
                     //未更新成功
@@ -73,7 +68,6 @@ public class NewBeeMallUserAddressServiceImpl implements NewBeeMallUserAddressSe
                 }
             }
         }
-        mallUserAddress.setUpdateTime(now);
         return userAddressMapper.updateByPrimaryKeySelective(mallUserAddress) > 0;
     }
 

@@ -22,7 +22,7 @@ public class PageQueryUtil extends LinkedHashMap<String, Object> {
 
         //分页参数
         this.page = Integer.parseInt(params.get("page").toString());
-        this.limit = Integer.parseInt(params.get("limit").toString());
+        this.limit = Math.min(Integer.parseInt(params.get("limit").toString()), 100);
         this.put("start", (page - 1) * limit);
         this.put("page", page);
         this.put("limit", limit);

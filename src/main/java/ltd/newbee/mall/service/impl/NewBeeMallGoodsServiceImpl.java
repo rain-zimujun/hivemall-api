@@ -20,12 +20,13 @@ import ltd.newbee.mall.service.NewBeeMallGoodsService;
 import cn.hutool.core.bean.BeanUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
+import ltd.newbee.mall.core.OrderAsyncProcessor;
+import ltd.newbee.mall.common.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Service
@@ -35,6 +36,9 @@ public class NewBeeMallGoodsServiceImpl implements NewBeeMallGoodsService {
     private NewBeeMallGoodsMapper goodsMapper;
     @Autowired
     private GoodsCategoryMapper goodsCategoryMapper;
+
+    @Autowired
+    private OrderAsyncProcessor orderAsyncProcessor;
 
     @Override
     public PageResult getNewBeeMallGoodsPage(PageQueryUtil pageUtil) {
@@ -83,8 +87,9 @@ public class NewBeeMallGoodsServiceImpl implements NewBeeMallGoodsService {
             //name和分类id相同且不同id 不能继续修改
             return ServiceResultEnum.SAME_GOODS_EXIST.getResult();
         }
-        goods.setUpdateTime(new Date());
         if (goodsMapper.updateByPrimaryKeySelective(goods) > 0) {
+            // Admin 修改商品后阻塞重建 Redis 库存缓存
+            orderAsyncProcessor.rebuildStockCache(goods.getGoodsId());
             return ServiceResultEnum.SUCCESS.getResult();
         }
         return ServiceResultEnum.DB_ERROR.getResult();
@@ -101,7 +106,14 @@ public class NewBeeMallGoodsServiceImpl implements NewBeeMallGoodsService {
 
     @Override
     public Boolean batchUpdateSellStatus(Long[] ids, int sellStatus) {
-        return goodsMapper.batchUpdateSellStatus(ids, sellStatus) > 0;
+        boolean success = goodsMapper.batchUpdateSellStatus(ids, sellStatus) > 0;
+        if (success && sellStatus == Constants.SELL_STATUS_DOWN) {
+            // 商品下架时删除 Redis 库存缓存
+            for (Long id : ids) {
+                orderAsyncProcessor.deleteStockCache(id);
+            }
+        }
+        return success;
     }
 
     @Override

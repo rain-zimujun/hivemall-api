@@ -17,10 +17,12 @@ import ltd.newbee.mall.dao.*;
 import ltd.newbee.mall.entity.*;
 import ltd.newbee.mall.service.NewBeeMallOrderService;
 import cn.hutool.core.bean.BeanUtil;
+import ltd.newbee.mall.core.OrderAsyncProcessor;
 import ltd.newbee.mall.util.NumberUtil;
 import ltd.newbee.mall.util.PageQueryUtil;
 import ltd.newbee.mall.util.PageResult;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -46,6 +48,12 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
     private NewBeeMallGoodsMapper newBeeMallGoodsMapper;
     @Autowired
     private NewBeeMallOrderAddressMapper newBeeMallOrderAddressMapper;
+
+    @Autowired
+    private OrderAsyncProcessor orderAsyncProcessor;
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
     @Override
     public NewBeeMallOrderDetailVO getOrderDetailByOrderId(Long orderId) {
@@ -163,7 +171,6 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
                 return ServiceResultEnum.ORDER_STATUS_ERROR.getResult();
             }
             newBeeMallOrder.setOrderStatus((byte) NewBeeMallOrderStatusEnum.ORDER_SUCCESS.getOrderStatus());
-            newBeeMallOrder.setUpdateTime(new Date());
             if (newBeeMallOrderMapper.updateByPrimaryKeySelective(newBeeMallOrder) > 0) {
                 return ServiceResultEnum.SUCCESS.getResult();
             } else {
@@ -185,7 +192,6 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
             newBeeMallOrder.setPayType((byte) payType);
             newBeeMallOrder.setPayStatus((byte) PayStatusEnum.PAY_SUCCESS.getPayStatus());
             newBeeMallOrder.setPayTime(new Date());
-            newBeeMallOrder.setUpdateTime(new Date());
             if (newBeeMallOrderMapper.updateByPrimaryKeySelective(newBeeMallOrder) > 0) {
                 return ServiceResultEnum.SUCCESS.getResult();
             } else {
@@ -196,85 +202,53 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
     }
 
     @Override
-    @Transactional
     public String saveOrder(MallUser loginMallUser, MallUserAddress address, List<NewBeeMallShoppingCartItemVO> myShoppingCartItems) {
-        List<Long> itemIdList = myShoppingCartItems.stream().map(NewBeeMallShoppingCartItemVO::getCartItemId).collect(Collectors.toList());
+        // 1. 获取商品信息
         List<Long> goodsIds = myShoppingCartItems.stream().map(NewBeeMallShoppingCartItemVO::getGoodsId).collect(Collectors.toList());
         List<NewBeeMallGoods> newBeeMallGoods = newBeeMallGoodsMapper.selectByPrimaryKeys(goodsIds);
-        //检查是否包含已下架商品
+
+        // 2. 校验商品是否存在并已上架
         List<NewBeeMallGoods> goodsListNotSelling = newBeeMallGoods.stream()
-                .filter(newBeeMallGoodsTemp -> newBeeMallGoodsTemp.getGoodsSellStatus() != Constants.SELL_STATUS_UP)
+                .filter(g -> g.getGoodsSellStatus() != Constants.SELL_STATUS_UP)
                 .collect(Collectors.toList());
         if (!CollectionUtils.isEmpty(goodsListNotSelling)) {
-            //goodsListNotSelling 对象非空则表示有下架商品
             NewBeeMallException.fail(goodsListNotSelling.get(0).getGoodsName() + "已下架，无法生成订单");
         }
-        Map<Long, NewBeeMallGoods> newBeeMallGoodsMap = newBeeMallGoods.stream().collect(Collectors.toMap(NewBeeMallGoods::getGoodsId, Function.identity(), (entity1, entity2) -> entity1));
-        //判断商品库存
-        for (NewBeeMallShoppingCartItemVO shoppingCartItemVO : myShoppingCartItems) {
-            //查出的商品中不存在购物车中的这条关联商品数据，直接返回错误提醒
-            if (!newBeeMallGoodsMap.containsKey(shoppingCartItemVO.getGoodsId())) {
+        Map<Long, NewBeeMallGoods> goodsMap = newBeeMallGoods.stream()
+                .collect(Collectors.toMap(NewBeeMallGoods::getGoodsId, Function.identity(), (e1, e2) -> e1));
+
+        // 3. Redis Lua 原子扣库存（同步）
+        for (NewBeeMallShoppingCartItemVO item : myShoppingCartItems) {
+            if (!goodsMap.containsKey(item.getGoodsId())) {
                 NewBeeMallException.fail(ServiceResultEnum.SHOPPING_ITEM_ERROR.getResult());
             }
-            //存在数量大于库存的情况，直接返回错误提醒
-            if (shoppingCartItemVO.getGoodsCount() > newBeeMallGoodsMap.get(shoppingCartItemVO.getGoodsId()).getStockNum()) {
+            long result = orderAsyncProcessor.decrementStock(item.getGoodsId(), item.getGoodsCount());
+            if (result == -1) {
+                // 缓存未命中 → 从 DB 加载 → 重试一次
+                orderAsyncProcessor.loadStockToCache(item.getGoodsId());
+                result = orderAsyncProcessor.decrementStock(item.getGoodsId(), item.getGoodsCount());
+            }
+            if (result == 0) {
                 NewBeeMallException.fail(ServiceResultEnum.SHOPPING_ITEM_COUNT_ERROR.getResult());
             }
         }
-        //删除购物项
-        if (!CollectionUtils.isEmpty(itemIdList) && !CollectionUtils.isEmpty(goodsIds) && !CollectionUtils.isEmpty(newBeeMallGoods)) {
-            if (newBeeMallShoppingCartItemMapper.deleteBatch(itemIdList) > 0) {
-                List<StockNumDTO> stockNumDTOS = BeanUtil.copyToList(myShoppingCartItems, StockNumDTO.class);
-                int updateStockNumResult = newBeeMallGoodsMapper.updateStockNum(stockNumDTOS);
-                if (updateStockNumResult < 1) {
-                    NewBeeMallException.fail(ServiceResultEnum.SHOPPING_ITEM_COUNT_ERROR.getResult());
-                }
-                //生成订单号
-                String orderNo = NumberUtil.genOrderNo();
-                BigDecimal priceTotal = BigDecimal.ZERO;
-                //保存订单
-                NewBeeMallOrder newBeeMallOrder = new NewBeeMallOrder();
-                newBeeMallOrder.setOrderNo(orderNo);
-                newBeeMallOrder.setUserId(loginMallUser.getUserId());
-                //总价
-                for (NewBeeMallShoppingCartItemVO newBeeMallShoppingCartItemVO : myShoppingCartItems) {
-                    priceTotal = priceTotal.add(BigDecimal.valueOf(newBeeMallShoppingCartItemVO.getGoodsCount()).multiply(newBeeMallShoppingCartItemVO.getSellingPrice()));
-                }
-                if (priceTotal.compareTo(BigDecimal.ONE) < 0) {
-                    NewBeeMallException.fail(ServiceResultEnum.ORDER_PRICE_ERROR.getResult());
-                }
-                newBeeMallOrder.setTotalPrice(priceTotal);
-                String extraInfo = "";
-                newBeeMallOrder.setExtraInfo(extraInfo);
-                //生成订单项并保存订单项纪录
-                if (newBeeMallOrderMapper.insertSelective(newBeeMallOrder) > 0) {
-                    //生成订单收货地址快照，并保存至数据库
-                    NewBeeMallOrderAddress newBeeMallOrderAddress = new NewBeeMallOrderAddress();
-                    BeanUtil.copyProperties(address, newBeeMallOrderAddress);
-                    newBeeMallOrderAddress.setOrderId(newBeeMallOrder.getOrderId());
-                    //生成所有的订单项快照，并保存至数据库
-                    List<NewBeeMallOrderItem> newBeeMallOrderItems = new ArrayList<>();
-                    for (NewBeeMallShoppingCartItemVO newBeeMallShoppingCartItemVO : myShoppingCartItems) {
-                        NewBeeMallOrderItem newBeeMallOrderItem = new NewBeeMallOrderItem();
-                        //使用BeanUtil工具类将newBeeMallShoppingCartItemVO中的属性复制到newBeeMallOrderItem对象中
-                        BeanUtil.copyProperties(newBeeMallShoppingCartItemVO, newBeeMallOrderItem);
-                        //NewBeeMallOrderMapper文件insert()方法中使用了useGeneratedKeys因此orderId可以获取到
-                        newBeeMallOrderItem.setOrderId(newBeeMallOrder.getOrderId());
-                        newBeeMallOrderItems.add(newBeeMallOrderItem);
-                    }
-                    //保存至数据库
-                    if (newBeeMallOrderItemMapper.insertBatch(newBeeMallOrderItems) > 0 && newBeeMallOrderAddressMapper.insertSelective(newBeeMallOrderAddress) > 0) {
-                        //所有操作成功后，将订单号返回，以供Controller方法跳转到订单详情
-                        return orderNo;
-                    }
-                    NewBeeMallException.fail(ServiceResultEnum.ORDER_PRICE_ERROR.getResult());
-                }
-                NewBeeMallException.fail(ServiceResultEnum.DB_ERROR.getResult());
-            }
-            NewBeeMallException.fail(ServiceResultEnum.DB_ERROR.getResult());
+
+        // 4. 计算总价
+        BigDecimal priceTotal = BigDecimal.ZERO;
+        for (NewBeeMallShoppingCartItemVO item : myShoppingCartItems) {
+            priceTotal = priceTotal.add(BigDecimal.valueOf(item.getGoodsCount()).multiply(item.getSellingPrice()));
         }
-        NewBeeMallException.fail(ServiceResultEnum.SHOPPING_ITEM_ERROR.getResult());
-        return ServiceResultEnum.SHOPPING_ITEM_ERROR.getResult();
+        if (priceTotal.compareTo(BigDecimal.ONE) < 0) {
+            NewBeeMallException.fail(ServiceResultEnum.ORDER_PRICE_ERROR.getResult());
+        }
+
+        // 5. 生成订单号
+        String orderNo = NumberUtil.genOrderNo(loginMallUser.getUserId());
+
+        // 6. 异步落库（线程池，失败自动回补 Redis 库存）
+        orderAsyncProcessor.submitOrder(orderNo, loginMallUser, address, myShoppingCartItems, priceTotal);
+
+        return orderNo;
     }
 
 
@@ -293,7 +267,6 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
         //不为空且orderStatus>=0且状态为出库之前可以修改部分信息
         if (temp != null && temp.getOrderStatus() >= 0 && temp.getOrderStatus() < 3) {
             temp.setTotalPrice(newBeeMallOrder.getTotalPrice());
-            temp.setUpdateTime(new Date());
             if (newBeeMallOrderMapper.updateByPrimaryKeySelective(temp) > 0) {
                 return ServiceResultEnum.SUCCESS.getResult();
             }
@@ -443,6 +416,11 @@ public class NewBeeMallOrderServiceImpl implements NewBeeMallOrderService {
             NewBeeMallException.fail(ServiceResultEnum.CLOSE_ORDER_ERROR.getResult());
             return false;
         } else {
+            // 同步恢复 Redis 库存缓存
+            for (StockNumDTO dto : stockNumDTOS) {
+                String key = RedisConstants.STOCK_KEY_PREFIX + dto.getGoodsId();
+                stringRedisTemplate.opsForValue().increment(key, dto.getGoodsCount());
+            }
             return true;
         }
     }

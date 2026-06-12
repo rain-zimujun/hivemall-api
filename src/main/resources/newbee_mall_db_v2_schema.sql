@@ -45,7 +45,7 @@ CREATE TABLE `tb_newbee_mall_carousel` (
   `is_deleted` tinyint(4) NOT NULL DEFAULT '0' COMMENT '删除标识字段(0-未删除 1-已删除)',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `create_user` int(11) NOT NULL DEFAULT '0' COMMENT '创建者id',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   `update_user` int(11) NOT NULL DEFAULT '0' COMMENT '修改者id',
   PRIMARY KEY (`carousel_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
@@ -80,7 +80,7 @@ CREATE TABLE `tb_newbee_mall_goods_category` (
   `is_deleted` tinyint(4) NOT NULL DEFAULT '0' COMMENT '删除标识字段(0-未删除 1-已删除)',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `create_user` int(11) NOT NULL DEFAULT '0' COMMENT '创建者id',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   `update_user` int(11) DEFAULT '0' COMMENT '修改者id',
   PRIMARY KEY (`category_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
@@ -218,7 +218,7 @@ CREATE TABLE `tb_newbee_mall_goods_info` (
   `create_user` int(11) NOT NULL DEFAULT '0' COMMENT '添加者主键id',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '商品添加时间',
   `update_user` int(11) NOT NULL DEFAULT '0' COMMENT '修改者主键id',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '商品修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '商品修改时间',
   PRIMARY KEY (`goods_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
 
@@ -822,7 +822,7 @@ CREATE TABLE `tb_newbee_mall_index_config` (
   `is_deleted` tinyint(4) NOT NULL DEFAULT '0' COMMENT '删除标识字段(0-未删除 1-已删除)',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `create_user` int(11) NOT NULL DEFAULT '0' COMMENT '创建者id',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最新修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最新修改时间',
   `update_user` int(11) DEFAULT '0' COMMENT '修改者id',
   PRIMARY KEY (`config_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
@@ -872,7 +872,7 @@ DROP TABLE IF EXISTS `tb_newbee_mall_order`;
 
 CREATE TABLE `tb_newbee_mall_order` (
   `order_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '订单表主键id',
-  `order_no` varchar(20) NOT NULL DEFAULT '' COMMENT '订单号',
+  `order_no` varchar(50) NOT NULL DEFAULT '' COMMENT '订单号',
   `user_id` bigint(20) NOT NULL DEFAULT '0' COMMENT '用户主键id',
   `total_price` int(11) NOT NULL DEFAULT '1' COMMENT '订单总价',
   `pay_status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '支付状态:0.未支付,1.支付成功,-1:支付失败',
@@ -882,7 +882,7 @@ CREATE TABLE `tb_newbee_mall_order` (
   `extra_info` varchar(100) NOT NULL DEFAULT '' COMMENT '订单body',
   `is_deleted` tinyint(4) NOT NULL DEFAULT '0' COMMENT '删除标识字段(0-未删除 1-已删除)',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最新修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最新修改时间',
   PRIMARY KEY (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
@@ -931,7 +931,7 @@ CREATE TABLE `tb_newbee_mall_shopping_cart_item` (
   `goods_count` int(11) NOT NULL DEFAULT '1' COMMENT '数量(最大为5)',
   `is_deleted` tinyint(4) NOT NULL DEFAULT '0' COMMENT '删除标识字段(0-未删除 1-已删除)',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最新修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最新修改时间',
   PRIMARY KEY (`cart_item_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
@@ -981,7 +981,7 @@ CREATE TABLE `tb_newbee_mall_user_address` (
   `detail_address` varchar(64) NOT NULL DEFAULT '' COMMENT '收件详细地址(街道/楼宇/单元)',
   `is_deleted` tinyint(4) NOT NULL DEFAULT '0' COMMENT '删除标识字段(0-未删除 1-已删除)',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '添加时间',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   PRIMARY KEY (`address_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='收货地址表';
 
@@ -993,7 +993,7 @@ DROP TABLE IF EXISTS `tb_newbee_mall_user_token`;
 CREATE TABLE `tb_newbee_mall_user_token` (
   `user_id` bigint(20) NOT NULL COMMENT '用户主键id',
   `token` varchar(32) NOT NULL COMMENT 'token值(32位字符串)',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   `expire_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'token过期时间',
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `uq_token` (`token`)
@@ -1007,7 +1007,7 @@ DROP TABLE IF EXISTS `tb_newbee_mall_admin_user_token`;
 CREATE TABLE `tb_newbee_mall_admin_user_token` (
   `admin_user_id` bigint(20) NOT NULL COMMENT '用户主键id',
   `token` varchar(32) NOT NULL COMMENT 'token值(32位字符串)',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   `expire_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'token过期时间',
   PRIMARY KEY (`admin_user_id`),
   UNIQUE KEY `uq_token` (`token`)

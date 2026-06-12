@@ -47,4 +47,7 @@ public class RedisConstants {
     /** 首页缓存空值 TTL（秒） — 5 分钟 */
     public static final long INDEX_INFO_NULL_TTL_SECONDS = 300;
 
+    /** 库存缓存前缀 — stock:goods:{goodsId} */
+    public static final String STOCK_KEY_PREFIX = "stock:goods:";
+
 }

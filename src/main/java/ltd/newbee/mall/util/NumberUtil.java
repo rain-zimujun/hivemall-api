@@ -1,5 +1,7 @@
 package ltd.newbee.mall.util;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,13 +49,14 @@ public class NumberUtil {
 
     /**
      * 生成订单流水号
+     * 格式: yyyyMMddHHmmss + userId + 6位随机数
      *
+     * @param userId
      * @return
      */
-    public static String genOrderNo() {
-        StringBuffer buffer = new StringBuffer(String.valueOf(System.currentTimeMillis()));
-        int num = genRandomNum(4);
-        buffer.append(num);
-        return buffer.toString();
+    public static String genOrderNo(Long userId) {
+        String timestamp = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+        int num = (int) ((Math.random() * 9 + 1) * 100000);
+        return timestamp + userId + num;
     }
 }

@@ -80,6 +80,7 @@ public class NewBeeMallShoppingCartServiceImpl implements NewBeeMallShoppingCart
         if (newBeeMallShoppingCartItemUpdate == null) {
             return ServiceResultEnum.DATA_NOT_EXIST.getResult();
         }
+        //当前登录账号的userId与待修改的cartItem中userId不同，返回错误
         if (!newBeeMallShoppingCartItemUpdate.getUserId().equals(userId)) {
             NewBeeMallException.fail(ServiceResultEnum.REQUEST_FORBIDEN_ERROR.getResult());
         }
@@ -87,16 +88,11 @@ public class NewBeeMallShoppingCartServiceImpl implements NewBeeMallShoppingCart
         if (updateCartItemParam.getGoodsCount() > Constants.SHOPPING_CART_ITEM_LIMIT_NUMBER) {
             return ServiceResultEnum.SHOPPING_CART_ITEM_LIMIT_NUMBER_ERROR.getResult();
         }
-        //当前登录账号的userId与待修改的cartItem中userId不同，返回错误
-        if (!newBeeMallShoppingCartItemUpdate.getUserId().equals(userId)) {
-            return ServiceResultEnum.NO_PERMISSION_ERROR.getResult();
-        }
         //数值相同，则不执行数据操作
         if (updateCartItemParam.getGoodsCount().equals(newBeeMallShoppingCartItemUpdate.getGoodsCount())) {
             return ServiceResultEnum.SUCCESS.getResult();
         }
         newBeeMallShoppingCartItemUpdate.setGoodsCount(updateCartItemParam.getGoodsCount());
-        newBeeMallShoppingCartItemUpdate.setUpdateTime(new Date());
         //修改记录
         if (newBeeMallShoppingCartItemMapper.updateByPrimaryKeySelective(newBeeMallShoppingCartItemUpdate) > 0) {
             return ServiceResultEnum.SUCCESS.getResult();

@@ -226,7 +226,6 @@ public class NewBeeMallCategoryServiceImpl implements NewBeeMallCategoryService 
             //同名且不同id 不能继续修改
             return ServiceResultEnum.SAME_CATEGORY_EXIST.getResult();
         }
-        goodsCategory.setUpdateTime(new Date());
         if (goodsCategoryMapper.updateByPrimaryKeySelective(goodsCategory) > 0) {
             delayDoubleDelete(goodsCategory.getCategoryLevel());
             return ServiceResultEnum.SUCCESS.getResult();
