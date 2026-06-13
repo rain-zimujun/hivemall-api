@@ -315,16 +315,17 @@ public class NewBeeMallCategoryServiceImpl implements NewBeeMallCategoryService 
                 ? RedisConstants.CATEGORY_CACHE_NULL_TTL_SECONDS
                 : RedisConstants.CATEGORY_CACHE_TTL_SECONDS
                         + ThreadLocalRandom.current().nextLong(0, RedisConstants.CATEGORY_CACHE_TTL_OFFSET_SECONDS);
+        long physicalTtlSeconds = ttlSeconds + 300; // 物理 TTL 比逻辑多 5min 兜底
         Map<String, String> hash = new HashMap<>();
         hash.put("data", JSONUtil.toJsonStr(tree));
         hash.put("expireTime", String.valueOf(System.currentTimeMillis() + ttlSeconds * 1000));
         try {
             stringRedisTemplate.opsForHash().putAll(key, hash);
             if (!isRebuild) {
-                // 冷启动时加物理 TTL 兜底
-                stringRedisTemplate.expire(key, Duration.ofSeconds(ttlSeconds));
+                stringRedisTemplate.expire(key, Duration.ofSeconds(physicalTtlSeconds));
             }
-            log.debug("cache saved, key={}, ttl={}s, rebuild={}", key, ttlSeconds, isRebuild);
+            log.debug("cache saved, key={}, logicalTtl={}s, physicalTtl={}s, rebuild={}",
+                    key, ttlSeconds, physicalTtlSeconds, isRebuild);
         } catch (Exception e) {
             log.warn("Redis write异常, 跳过, key={}", key, e);
         }

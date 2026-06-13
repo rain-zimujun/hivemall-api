@@ -59,26 +59,22 @@ public class NewBeeMallGoodsAPI {
 
     private static final String GOODS_DETAIL_KEY_PREFIX = "goods:detail:";
 
-    /** 缓存重建线程池 */
     private static final ThreadPoolExecutor CACHE_REBUILD_EXECUTOR = new ThreadPoolExecutor(
             2, 4, 60, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(10),
             new ThreadPoolExecutor.DiscardPolicy()
     );
 
-    /** 商品详情缓存逻辑过期 TTL（毫秒）— 30min */
     private static final long GOODS_DETAIL_CACHE_TTL_MS = 1800 * 1000;
-    /** 商品详情缓存空值 TTL（毫秒）— 5min */
     private static final long GOODS_DETAIL_NULL_TTL_MS = 300 * 1000;
-    /** 商品详情缓存 TTL 随机偏移（毫秒）— 10min */
     private static final long GOODS_DETAIL_TTL_OFFSET_MS = 600 * 1000;
 
     @GetMapping("/search")
     @Operation(summary = "商品搜索接口", description = "根据关键字和分类id进行搜索")
-    public Result<PageResult<List<NewBeeMallSearchGoodsVO>>> search(@RequestParam(required = false) @Parameter(description = "搜索关键字") String keyword,
-                                                                    @RequestParam(required = false) @Parameter(description = "分类id") Long goodsCategoryId,
-                                                                    @RequestParam(required = false) @Parameter(description = "orderBy") String orderBy,
-                                                                    @RequestParam(required = false) @Parameter(description = "页码") Integer pageNumber,
+    public Result<PageResult<List<NewBeeMallSearchGoodsVO>>> search(@RequestParam(required = false) String keyword,
+                                                                    @RequestParam(required = false) Long goodsCategoryId,
+                                                                    @RequestParam(required = false) String orderBy,
+                                                                    @RequestParam(required = false) Integer pageNumber,
                                                                     @TokenToMallUser MallUser loginMallUser) {
 
         log.info("goods search api,keyword={},goodsCategoryId={},orderBy={},pageNumber={},userId={}", keyword, goodsCategoryId, orderBy, pageNumber, loginMallUser.getUserId());
@@ -106,7 +102,7 @@ public class NewBeeMallGoodsAPI {
 
     @GetMapping("/goods/detail/{goodsId}")
     @Operation(summary = "商品详情接口", description = "传参为商品id")
-    public Result<NewBeeMallGoodsDetailVO> goodsDetail(@Parameter(description = "商品id") @PathVariable("goodsId") Long goodsId, @TokenToMallUser MallUser loginMallUser) {
+    public Result<NewBeeMallGoodsDetailVO> goodsDetail(@PathVariable("goodsId") Long goodsId, @TokenToMallUser MallUser loginMallUser) {
         log.info("goods detail api,goodsId={},userId={}", goodsId, loginMallUser.getUserId());
         if (goodsId < 1) {
             return Result.fail("参数异常");
@@ -114,14 +110,12 @@ public class NewBeeMallGoodsAPI {
 
         String cacheKey = GOODS_DETAIL_KEY_PREFIX + goodsId;
 
-        // 1. 查 Redis Hash（逻辑过期）
         try {
             Map<Object, Object> cache = stringRedisTemplate.opsForHash().entries(cacheKey);
             if (!cache.isEmpty()) {
                 String dataJson = (String) cache.get("data");
                 String expireTimeStr = (String) cache.get("expireTime");
                 if (dataJson != null && expireTimeStr != null) {
-                    // 空值标记命中
                     if ("null".equals(dataJson)) {
                         log.debug("cache hit (null), key={}", cacheKey);
                         return Result.fail(ServiceResultEnum.GOODS_PUT_DOWN.getResult());
@@ -141,7 +135,6 @@ public class NewBeeMallGoodsAPI {
             log.warn("Redis 读取商品详情缓存异常, key={}", cacheKey, e);
         }
 
-        // 2. 冷启动 → 同步查 DB
         NewBeeMallGoods goods;
         try {
             goods = newBeeMallGoodsService.getNewBeeMallGoodsById(goodsId);
@@ -159,14 +152,10 @@ public class NewBeeMallGoodsAPI {
         BeanUtil.copyProperties(goods, goodsDetailVO);
         goodsDetailVO.setGoodsCarouselList(goods.getGoodsCarousel().split(","));
 
-        // 3. 写入缓存
         saveGoodsDetailToCache(cacheKey, goodsDetailVO, false);
         return Result.ok(goodsDetailVO);
     }
 
-    /**
-     * 异步重建商品详情缓存（逻辑过期时调用）
-     */
     private void tryRebuildGoodsDetail(String cacheKey, Long goodsId) {
         RLock lock = redissonClient.getLock(cacheKey + ":lock");
         try {
@@ -185,7 +174,6 @@ public class NewBeeMallGoodsAPI {
                         }
                         log.debug("cache rebuilt, key={}", cacheKey);
                     } catch (NewBeeMallException e) {
-                        // 商品已不存在 → 缓存空值
                         if (!ServiceResultEnum.GOODS_PUT_DOWN.getResult().equals(e.getMessage())) {
                             saveNullGoodsDetailToCache(cacheKey);
                         }
@@ -201,28 +189,23 @@ public class NewBeeMallGoodsAPI {
         }
     }
 
-    /**
-     * 商品详情写入 Redis Hash（含逻辑过期时间）
-     */
     private void saveGoodsDetailToCache(String key, NewBeeMallGoodsDetailVO vo, boolean isRebuild) {
         long ttlMs = GOODS_DETAIL_CACHE_TTL_MS + ThreadLocalRandom.current().nextLong(0, GOODS_DETAIL_TTL_OFFSET_MS);
+        long physicalTtlMs = ttlMs + 300_000;
         Map<String, String> hash = new HashMap<>();
         hash.put("data", JSONUtil.toJsonStr(vo));
         hash.put("expireTime", String.valueOf(System.currentTimeMillis() + ttlMs));
         try {
             stringRedisTemplate.opsForHash().putAll(key, hash);
             if (!isRebuild) {
-                stringRedisTemplate.expire(key, Duration.ofMillis(ttlMs + GOODS_DETAIL_TTL_OFFSET_MS));
+                stringRedisTemplate.expire(key, Duration.ofMillis(physicalTtlMs));
             }
-            log.debug("cache saved, key={}, ttl={}ms, rebuild={}", key, ttlMs, isRebuild);
+            log.debug("cache saved, key={}, logicalTtl={}ms, physicalTtl={}ms, rebuild={}", key, ttlMs, physicalTtlMs, isRebuild);
         } catch (Exception e) {
             log.warn("Redis 写入商品详情缓存异常, key={}", key, e);
         }
     }
 
-    /**
-     * 商品详情空值写入 Redis Hash（防穿透）
-     */
     private void saveNullGoodsDetailToCache(String key) {
         Map<String, String> hash = new HashMap<>();
         hash.put("data", "null");

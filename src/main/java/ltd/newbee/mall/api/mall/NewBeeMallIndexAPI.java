@@ -148,18 +148,17 @@ public class NewBeeMallIndexAPI {
                 ? RedisConstants.INDEX_INFO_NULL_TTL_SECONDS
                 : RedisConstants.INDEX_INFO_TTL_SECONDS
                         + ThreadLocalRandom.current().nextLong(0, RedisConstants.INDEX_INFO_TTL_OFFSET_SECONDS);
-        // 非重建（冷启动）时仍保留物理 TTL 作为最终兜底
-        // 重建时物理 TTL 不设，靠逻辑过期控制
+        long physicalTtlSeconds = ttlSeconds + 300; // 物理 TTL 比逻辑多 5min 兜底
         Map<String, String> hash = new HashMap<>();
         hash.put("data", JSONUtil.toJsonStr(indexInfoVO));
         hash.put("expireTime", String.valueOf(System.currentTimeMillis() + ttlSeconds * 1000));
         try {
             stringRedisTemplate.opsForHash().putAll(RedisConstants.INDEX_INFO_KEY, hash);
             if (!isRebuild) {
-                // 冷启动时加物理 TTL 兜底（防逻辑过期机制自身出问题导致缓存永远不刷新）
-                stringRedisTemplate.expire(RedisConstants.INDEX_INFO_KEY, java.time.Duration.ofSeconds(ttlSeconds));
+                stringRedisTemplate.expire(RedisConstants.INDEX_INFO_KEY, java.time.Duration.ofSeconds(physicalTtlSeconds));
             }
-            log.debug("cache saved, key={}, ttl={}s, rebuild={}", RedisConstants.INDEX_INFO_KEY, ttlSeconds, isRebuild);
+            log.debug("cache saved, key={}, logicalTtl={}s, physicalTtl={}s, rebuild={}",
+                    RedisConstants.INDEX_INFO_KEY, ttlSeconds, physicalTtlSeconds, isRebuild);
         } catch (Exception e) {
             log.warn("Redis 写入首页缓存异常, key={}", RedisConstants.INDEX_INFO_KEY, e);
         }
