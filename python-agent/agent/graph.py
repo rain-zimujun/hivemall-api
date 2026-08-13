@@ -5,6 +5,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from tools.goods import search_goods, get_goods_detail
 from tools.cart import add_to_cart, view_cart
 from tools.order import get_my_orders, cancel_order
+from tools.rag import rag_search
 
 SYSTEM_PROMPT = """你是 HiveMall 的 AI 购物助手。你可以帮用户：
 - 搜索商品、查看商品详情
@@ -21,6 +22,6 @@ def create_agent():
         api_key=os.getenv("OPENAI_API_KEY", os.getenv("DEEPSEEK_API_KEY")),
         streaming=True,
     )
-    tools = [search_goods, get_goods_detail, add_to_cart, view_cart, get_my_orders, cancel_order]
+    tools = [search_goods, get_goods_detail, add_to_cart, view_cart, get_my_orders, cancel_order, rag_search]
     memory = MemorySaver()
     return create_react_agent(llm, tools, checkpointer=memory, prompt=SYSTEM_PROMPT)
