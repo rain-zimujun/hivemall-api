@@ -3,10 +3,19 @@ load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from agent.graph import create_agent
 
 app = FastAPI(title="HiveMall AI Assistant")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 agent = create_agent()
 
 
@@ -36,6 +45,20 @@ async def chat(req: ChatRequest):
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+@app.delete("/agent/history/{user_id}")
+async def clear_history(user_id: int):
+    thread_id = f"user_{user_id}"
+    try:
+        agent.checkpointer.storage.pop(thread_id, None)
+        # MemorySaver 内部用 (thread_id, ...) 作为 key，清除所有相关条目
+        keys_to_delete = [k for k in agent.checkpointer.storage if k[0] == thread_id]
+        for k in keys_to_delete:
+            del agent.checkpointer.storage[k]
+    except Exception:
+        pass
+    return {"status": "ok"}
 
 
 @app.get("/health")

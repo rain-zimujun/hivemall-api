@@ -17,8 +17,8 @@ SYSTEM_PROMPT = """你是 HiveMall 的 AI 购物助手。你可以帮用户：
 def create_agent():
     llm = ChatOpenAI(
         model=os.getenv("OPENAI_MODEL", "deepseek-chat"),
-        base_url=os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com/v1"),
-        api_key=os.getenv("OPENAI_API_KEY"),
+        base_url=os.getenv("OPENAI_BASE_URL", os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1")),
+        api_key=os.getenv("OPENAI_API_KEY", os.getenv("DEEPSEEK_API_KEY")),
         streaming=True,
     )
     tools = [search_goods, get_goods_detail, add_to_cart, view_cart, get_my_orders, cancel_order]
