@@ -1,15 +1,7 @@
-import os
-import httpx
 from langchain_core.tools import tool
 from langchain_core.runnables import RunnableConfig
-
-
-def _base_url() -> str:
-    return os.getenv("HIVEMALL_BASE_URL", "http://localhost:28019")
-
-
-def _headers(token: str) -> dict:
-    return {"token": token}
+from langgraph.types import interrupt
+from tools._http import call_api, ApiCallError
 
 
 @tool
@@ -19,13 +11,11 @@ def get_my_orders(status: int | None, config: RunnableConfig) -> str:
     params: dict = {"pageNumber": 1}
     if status is not None:
         params["status"] = status
-    resp = httpx.get(
-        f"{_base_url()}/api/v1/order",
-        params=params,
-        headers=_headers(token),
-        timeout=5,
-    )
-    data = resp.json().get("data", {})
+    try:
+        resp = call_api("GET", "/api/v1/order", token, params=params)
+    except ApiCallError as e:
+        return str(e)
+    data = resp.get("data", {})
     orders = data.get("list", []) if isinstance(data, dict) else []
     result = [
         {
@@ -41,14 +31,18 @@ def get_my_orders(status: int | None, config: RunnableConfig) -> str:
 
 @tool
 def cancel_order(order_no: str, config: RunnableConfig) -> str:
-    """取消订单，传入订单号"""
+    """取消订单，传入订单号。这是写操作，执行前会暂停等待用户二次确认。"""
+    approved = interrupt({
+        "action": "cancel_order",
+        "order_no": order_no,
+        "message": f"确认取消订单 {order_no} 吗？",
+    })
+    if not approved:
+        return "已取消该操作（订单未取消）"
+
     token = config["configurable"]["user_token"]
-    resp = httpx.put(
-        f"{_base_url()}/api/v1/order/{order_no}/cancel",
-        headers=_headers(token),
-        timeout=5,
-    )
-    result = resp.json()
-    if result.get("resultCode") == 200:
-        return f"订单 {order_no} 已取消"
-    return f"取消失败：{result.get('message', '未知错误')}"
+    try:
+        call_api("PUT", f"/api/v1/order/{order_no}/cancel", token)
+    except ApiCallError as e:
+        return str(e)
+    return f"订单 {order_no} 已取消"

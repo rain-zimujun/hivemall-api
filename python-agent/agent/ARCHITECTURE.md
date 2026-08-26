@@ -98,9 +98,36 @@ agent.astream_events(
 
 ## 对话记忆
 
-- 使用 `MemorySaver`（内存存储，进程内持久）
+- 使用 `AsyncRedisSaver`（`langgraph-checkpoint-redis`），持久化在 Redis，进程重启/多实例部署都不丢
+  - 需要 Redis 8+（内置 RedisJSON/RediSearch）或 Redis 7 + Redis Stack 模块
+  - 由 FastAPI `lifespan` 统一管理连接生命周期：启动时 `async with AsyncRedisSaver.from_conn_string(...) as checkpointer: await checkpointer.asetup()`，关闭时自动释放
+  - 与 Java 后端共用同一个 Redis 实例，但用独立 db（`AGENT_REDIS_URL` 里指定，如 db 1），跟 Java 默认用的 db 0 区分，避免 key 冲突
 - `thread_id = user_{userId}`，每个用户独立隔离
-- 清空接口：`DELETE /agent/history/{user_id}`，从 `checkpointer.storage` 中删除该用户所有 checkpoint
+- 清空接口：`DELETE /agent/history/{user_id}`，调用 `checkpointer.adelete_thread(thread_id)`
+
+---
+
+## 写操作二次确认（Human-in-the-loop）
+
+`add_to_cart` / `cancel_order` 这两个会改变用户数据的 Tool，在真正发起 HTTP 请求之前会调用 LangGraph 的 `interrupt()`：
+
+```python
+from langgraph.types import interrupt
+
+@tool
+def add_to_cart(goods_id: int, count: int, config: RunnableConfig) -> str:
+    approved = interrupt({"action": "add_to_cart", "goods_id": goods_id, "count": count, "message": "..."})
+    if not approved:
+        return "已取消该操作"
+    # 用户同意后才真正调用 Java 接口
+```
+
+`interrupt()` 触发时，图会把当前状态存进 checkpointer 并暂停执行（这就是需要 Redis 持久化 checkpointer 的原因——暂停可能跨请求，甚至跨进程重启）。
+
+FastAPI 侧：
+- `/agent/chat` 的流式循环结束后，检查 `agent.aget_state(config)` 里是否有未完成的 `interrupts`；有的话不发 `[DONE]`，改发 `[CONFIRM] {...}` 事件
+- 前端弹出确认框，用户选择后调 `/agent/confirm`，构造 `Command(resume=approved)` 传回同一个 `thread_id`，图从暂停点继续跑
+- `approved=False` 时，`interrupt()` 返回 `False`，Tool 直接返回"已取消"，不会调用 Java 接口
 
 ---
 
@@ -118,6 +145,18 @@ data: 好的
 data: ，我来帮你搜索
 data: ...
 data: [DONE]
+```
+
+遇到 `add_to_cart` / `cancel_order` 等写操作时，不发 `[DONE]`，改发：
+```
+data: [CONFIRM] {"action": "add_to_cart", "goods_id": 1, "count": 2, "message": "确认将商品 1 加入购物车 x2 件吗？"}
+```
+
+### POST /agent/confirm
+收到 `[CONFIRM]` 后，用户选择完调用本接口续跑，响应格式与 `/agent/chat` 相同
+
+```json
+{ "user_id": 1, "token": "用户JWT", "approved": true }
 ```
 
 ### DELETE /agent/history/{user_id}
@@ -138,12 +177,8 @@ __start__ → intent_node → search_subgraph
 ```
 按意图路由到专属子图，每个子图有独立 prompt 和工具集，提升准确率。
 
-### 2. Human-in-the-loop（中期）
-对写操作（加购物车、取消订单）加确认节点，避免误操作：
-```
-agent → confirm_node（暂停等用户确认）→ execute_tool
-```
-参考：deer-flow Issue #1425（LangGraph checkpoint 传播机制）
+### 2. Human-in-the-loop ✅ 已完成
+见上文"写操作二次确认"章节：`interrupt()` + `/agent/confirm` + `Command(resume=...)`。
 
 ### 3. Supervisor 多 Agent（高级）
 ```
@@ -153,8 +188,8 @@ supervisor → planner → executor_1（并行）
 ```
 适合复杂多步骤任务，如"帮我买3件最便宜的运动装备"。
 
-### 4. 持久化存储（生产级）
-将 `MemorySaver` 换成 `PostgresSaver` 或 `RedisSaver`，实现跨进程/跨重启的记忆持久化。
+### 4. 持久化存储 ✅ 已完成
+`MemorySaver` → `AsyncRedisSaver`，实现跨进程/跨重启的记忆持久化，见上文"对话记忆"章节。
 
 ---
 
@@ -165,5 +200,7 @@ supervisor → planner → executor_1（并行）
 | Agent 框架 | LangGraph `create_react_agent` | 快速启动，结构清晰，后续可替换为自定义 StateGraph |
 | LLM | DeepSeek-chat（via OpenAI 兼容接口） | 成本低，中文效果好，支持 Function Calling |
 | Token 传递 | `RunnableConfig["configurable"]` | LangGraph 标准模式，线程安全，不污染全局状态 |
-| 记忆存储 | `MemorySaver` | 开发阶段足够，生产替换为持久化方案 |
+| 记忆存储 | `AsyncRedisSaver`（Redis 8） | 跨进程/跨重启持久化，与 Java 后端共用 Redis 实例但独立 db，成本为零 |
+| 写操作安全 | `interrupt()` + `/agent/confirm` 二次确认 | 加购物车/取消订单等有实际业务影响的操作，避免 AI 误判后直接执行 |
+| Tool 容错 | `tools/_http.py` 统一封装 | 网络异常/token 失效/业务失败都转成中文提示，不让异常炸穿 Agent 回合 |
 | 跨域 | FastAPI `CORSMiddleware allow_origins=["*"]` | 开发环境，生产应限定具体域名 |

@@ -17,7 +17,7 @@ HiveMall 是一个面向 C 端的电商商城后端 API 项目，支持商城前
 |:--|:----|
 | 基础框架 | Spring Boot 3.3.5 / Java 17 / MyBatis 3.0.3 |
 | 数据库 | MySQL 8 + HikariCP 连接池 |
-| 缓存 | Redis 7 + Redisson 3.36（分布式锁） |
+| 缓存 | Redis 8 + Redisson 3.36（分布式锁） |
 | 消息队列 | RabbitMQ（异步下单 + 死信取消） |
 | API 文档 | Springdoc OpenAPI 2.6.0（Swagger UI） |
 | 工具 | Lombok / HuTool 5.8.36 |
@@ -37,7 +37,7 @@ docker compose up -d --build
 
 #### 方式二：本地开发
 
-需要提前启动 MySQL 8、Redis 7、RabbitMQ。
+需要提前启动 MySQL 8、Redis 8、RabbitMQ。
 
 ```bash
 # 1. 修改 application-local.yml 中的数据库/Redis/RabbitMQ 连接信息
@@ -97,14 +97,21 @@ graph LR
 
 ### 🐳 Docker 容器化
 
-`docker compose up -d` 一键启动全套环境：
+`docker compose up -d` 一键启动全套环境（含 AI 购物助手）：
 
 | 服务 | 镜像 | 端口映射 |
 |:----|:----|:--------|
 | 应用 | eclipse-temurin:17-jre | 28019:28019 |
 | MySQL 8 | mysql:8 | 3307:3306 |
-| Redis 7 | redis:7 | 6380:6379 |
+| Redis 8 | redis:8 | 6380:6379 |
 | RabbitMQ | rabbitmq:3-management | 5673:5672 / 15673:15672 |
+| AI Agent | python-agent（自构建） | 8001:8001 |
+
+> Agent 服务需要 `python-agent/.env`（复制自 `.env.example` 并填入真实 LLM Key），该文件不进 git，首次启动前需手动创建。
+
+### 🤖 AI 购物助手（python-agent）
+
+基于 LangGraph + FastAPI 的对话式购物助手，把商城接口封装成 Agent Tool，支持自然语言搜索、加购、查订单，写操作（加购物车/取消订单）带二次确认，对话记忆持久化在 Redis。详见 [`python-agent/README.md`](python-agent/README.md) 和 [`python-agent/agent/ARCHITECTURE.md`](python-agent/agent/ARCHITECTURE.md)。
 
 ---
 

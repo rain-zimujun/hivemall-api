@@ -18,7 +18,9 @@ services:
       retries: 10
 
   redis:
-    image: redis:7
+    # Redis 8：RedisJSON / RediSearch 已内置，python-agent 的 LangGraph Redis
+    # Checkpointer（对话记忆持久化）依赖这两个模块，Redis 7 没有，故升级
+    image: redis:8
     container_name: newbee-redis
     ports:
       - "6380:6379"
@@ -57,6 +59,24 @@ services:
       redis:
         condition: service_started
       rabbitmq:
+        condition: service_started
+
+  agent:
+    build: ./python-agent
+    container_name: newbee-agent
+    ports:
+      - "8001:8001"
+    # 密钥（DEEPSEEK_API_KEY / SILICONFLOW_API_KEY 等）留在 python-agent/.env 里，
+    # 不写进 compose 文件、不进 git；这里只覆盖"容器网络里该怎么连别的服务"这两个值
+    env_file:
+      - ./python-agent/.env
+    environment:
+      HIVEMALL_BASE_URL: http://app:28019
+      AGENT_REDIS_URL: redis://redis:6379/1
+    depends_on:
+      app:
+        condition: service_started
+      redis:
         condition: service_started
 
 volumes:

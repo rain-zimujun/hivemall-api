@@ -1,27 +1,18 @@
-import os
-import httpx
 from langchain_core.tools import tool
 from langchain_core.runnables import RunnableConfig
-
-
-def _base_url() -> str:
-    return os.getenv("HIVEMALL_BASE_URL", "http://localhost:28019")
-
-
-def _headers(token: str) -> dict:
-    return {"token": token}
+from langgraph.types import interrupt
+from tools._http import call_api, ApiCallError
 
 
 @tool
 def view_cart(config: RunnableConfig) -> str:
     """查看我的购物车，返回购物车商品列表"""
     token = config["configurable"]["user_token"]
-    resp = httpx.get(
-        f"{_base_url()}/api/v1/shop-cart",
-        headers=_headers(token),
-        timeout=5,
-    )
-    items = resp.json().get("data", [])
+    try:
+        resp = call_api("GET", "/api/v1/shop-cart", token)
+    except ApiCallError as e:
+        return str(e)
+    items = resp.get("data", [])
     result = [
         {
             "cartItemId": i["cartItemId"],
@@ -36,15 +27,22 @@ def view_cart(config: RunnableConfig) -> str:
 
 @tool
 def add_to_cart(goods_id: int, count: int, config: RunnableConfig) -> str:
-    """添加商品到购物车，传入商品id和数量"""
+    """添加商品到购物车，传入商品id和数量。这是写操作，执行前会暂停等待用户二次确认。"""
+    approved = interrupt({
+        "action": "add_to_cart",
+        "goods_id": goods_id,
+        "count": count,
+        "message": f"确认将商品 {goods_id} 加入购物车 x{count} 件吗？",
+    })
+    if not approved:
+        return "已取消该操作"
+
     token = config["configurable"]["user_token"]
-    resp = httpx.post(
-        f"{_base_url()}/api/v1/shop-cart",
-        json={"goodsId": goods_id, "goodsCount": count},
-        headers=_headers(token),
-        timeout=5,
-    )
-    result = resp.json()
-    if result.get("resultCode") == 200:
-        return "已成功加入购物车"
-    return f"加入购物车失败：{result.get('message', '未知错误')}"
+    try:
+        call_api(
+            "POST", "/api/v1/shop-cart", token,
+            json={"goodsId": goods_id, "goodsCount": count},
+        )
+    except ApiCallError as e:
+        return str(e)
+    return "已成功加入购物车"

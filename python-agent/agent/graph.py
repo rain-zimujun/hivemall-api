@@ -1,7 +1,6 @@
 import os
 from langchain_openai import ChatOpenAI
 from langgraph.prebuilt import create_react_agent
-from langgraph.checkpoint.memory import MemorySaver
 from tools.goods import search_goods, get_goods_detail
 from tools.cart import add_to_cart, view_cart
 from tools.order import get_my_orders, cancel_order
@@ -12,10 +11,16 @@ SYSTEM_PROMPT = """你是 HiveMall 的 AI 购物助手。你可以帮用户：
 - 管理购物车（添加、查看）
 - 查询订单、取消订单
 
-回答简洁友好，操作前先确认用户意图，执行后告知结果。"""
+回答简洁友好，操作前先确认用户意图，执行后告知结果。
+加入购物车、取消订单这两个操作会在你调用工具后暂停、交给用户二次确认，
+不需要你自己在文字里再啰嗦一遍"请确认"，直接调用工具即可，系统会处理确认环节。"""
 
 
-def create_agent():
+def create_agent(checkpointer):
+    """
+    构建 ReAct Agent。checkpointer 由调用方（main.py 的 FastAPI lifespan）注入，
+    以便统一管理其生命周期（Redis 连接的建立/关闭），graph.py 本身不关心具体用哪种存储。
+    """
     llm = ChatOpenAI(
         model=os.getenv("OPENAI_MODEL", "deepseek-chat"),
         base_url=os.getenv("OPENAI_BASE_URL", os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1")),
@@ -23,5 +28,4 @@ def create_agent():
         streaming=True,
     )
     tools = [search_goods, get_goods_detail, add_to_cart, view_cart, get_my_orders, cancel_order, rag_search]
-    memory = MemorySaver()
-    return create_react_agent(llm, tools, checkpointer=memory, prompt=SYSTEM_PROMPT)
+    return create_react_agent(llm, tools, checkpointer=checkpointer, prompt=SYSTEM_PROMPT)
