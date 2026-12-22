@@ -40,6 +40,15 @@ docker compose up -d --build
 
 使用 JDK 17 和 Maven 3.9，提前启动 MySQL 8、Redis 8 和 RabbitMQ。首次启动时，在空库 `newbee_mall_db_v2` 导入 [初始化脚本](src/main/resources/newbee_mall_db_v2_schema.sql)。该脚本会重建同名表，请勿在已有业务库执行。
 
+可以用 IntelliJ IDEA 的数据库工具通过 MySQL JDBC 驱动执行完整脚本。首次导入后，在目标库验证下面三项。原始数据应为 13 张表、575 件商品、102 个分类。若数量不符，请先检查客户端是否完整执行了脚本。
+
+```sql
+SELECT COUNT(*) AS mall_tables FROM information_schema.tables
+WHERE table_schema = DATABASE() AND table_name LIKE 'tb_newbee_mall_%';
+SELECT COUNT(*) AS goods FROM tb_newbee_mall_goods_info;
+SELECT COUNT(*) AS categories FROM tb_newbee_mall_goods_category;
+```
+
 ```bash
 # 1. 在 src/main/resources/application-local.yml 中覆盖数据库、Redis 和 RabbitMQ 的连接信息
 # 2. 运行
