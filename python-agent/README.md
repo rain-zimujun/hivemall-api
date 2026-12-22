@@ -2,10 +2,17 @@
 
 基于 LangGraph + FastAPI 构建的 AI 购物助手，将 HiveMall Java 后端接口封装为 Agent Tool，支持自然语言完成搜索、加购、查订单等操作。加购物车 / 取消订单这类写操作带二次确认，对话记忆持久化在 Redis。
 
+## 可选的独立客服
+
+在服务端设置 `SUPPORT_ROUTER_URL` 和 `SUPPORT_ROUTER_KEY` 后，`/agent/chat` 会先调用 [support-router](https://github.com/rain-zimujun/support-router)。静态问答和追问直接返回 SSE 并保留到当前线程。商品、需要实时数据的请求和未命中问题继续走已有购物助手。存在待确认操作时，普通聊天只重发原确认提示，无法代替 `/agent/confirm`。
+
+两个配置都留空时保留原购物流程。只运行网页客服网关可使用 `python -m uvicorn support_gateway:app --host 127.0.0.1 --port 8003`，无需 Redis、Milvus 或模型密钥。详见[独立客服接入与测试](../frontend/docs/support/integration.md)。
+
 ## 目录结构
 
 ```
 python-agent/
+├── support_gateway.py   # 商城客服网关，可独立启动或挂载到已有 Agent
 ├── main.py              # FastAPI 入口：/agent/chat /agent/confirm /agent/history（SSE 流式）
 ├── requirements.txt     # 依赖列表
 ├── .env.example         # 环境变量示例

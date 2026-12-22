@@ -11,6 +11,10 @@
 HiveMall 是一个面向 C 端的电商商城后端 API 项目，支持商城前端和管理后台两套系统。  
 基于 [newbee-mall-api](https://github.com/newbee-ltd/newbee-mall-api) 二次开发，进行了**大规模重构和升级**，引入了缓存、消息队列、安全认证、容器化等生产级特性。
 
+### 商城前端和独立客服
+
+前端在 [frontend](frontend/README.md)，支持离线体验、独立客服联调和 Java 接口模式。[客服接入指南](frontend/docs/support/integration.md) 说明网页与 Python 购物助手如何通过 HTTP 使用 [support-router](https://github.com/rain-zimujun/support-router)。每个项目单独维护知识库，登录、查单与操作确认由业务系统处理。
+
 ### 技术栈
 
 | 层 | 技术 |

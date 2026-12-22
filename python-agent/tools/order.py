@@ -6,7 +6,7 @@ from tools._http import call_api, ApiCallError
 
 @tool
 def get_my_orders(status: int | None, config: RunnableConfig) -> str:
-    """查询我的订单列表。status: 0=待支付 1=已支付 2=配货中 3=已发货 4=交易成功，不传则查全部"""
+    """查询我的订单列表。status: 0=待支付 1=已支付 2=配货完成 3=出库成功 4=交易成功，不传则查全部。无承运商轨迹。"""
     token = config["configurable"]["user_token"]
     params: dict = {"pageNumber": 1}
     if status is not None:
