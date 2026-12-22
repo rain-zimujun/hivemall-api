@@ -62,8 +62,9 @@ public class NeeBeeMallWebMvcConfigurer implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/upload/**").addResourceLocations("file:" + Constants.FILE_UPLOAD_DIC);
-        registry.addResourceHandler("/goods-img/**").addResourceLocations("file:" + Constants.FILE_UPLOAD_DIC);
+        // 优先使用运行时上传目录，缺失时读取构建时打包的示例商品图片。
+        registry.addResourceHandler("/upload/**", "/goods-img/**")
+                .addResourceLocations("file:" + Constants.FILE_UPLOAD_DIC, "classpath:/upload/");
     }
 
     /**

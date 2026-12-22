@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   mysql:
     image: mysql:8
@@ -8,22 +6,20 @@ services:
       MYSQL_ROOT_PASSWORD: root123
       MYSQL_DATABASE: newbee_mall_db_v2
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./src/main/resources/newbee_mall_db_v2_schema.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 5s
       retries: 10
 
   redis:
-    # Redis 8：RedisJSON / RediSearch 已内置，python-agent 的 LangGraph Redis
-    # Checkpointer（对话记忆持久化）依赖这两个模块，Redis 7 没有，故升级
     image: redis:8
     container_name: newbee-redis
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -33,8 +29,12 @@ services:
       RABBITMQ_DEFAULT_PASS: 123456
       RABBITMQ_DEFAULT_VHOST: /hivemall
     ports:
-      - "5673:5672"
-      - "15673:15672"
+      - "127.0.0.1:5673:5672"
+      - "127.0.0.1:15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
 
   app:
     build: .
@@ -59,25 +59,7 @@ services:
       redis:
         condition: service_started
       rabbitmq:
-        condition: service_started
-
-  agent:
-    build: ./python-agent
-    container_name: newbee-agent
-    ports:
-      - "8001:8001"
-    # 密钥（DEEPSEEK_API_KEY / SILICONFLOW_API_KEY 等）留在 python-agent/.env 里，
-    # 不写进 compose 文件、不进 git；这里只覆盖"容器网络里该怎么连别的服务"这两个值
-    env_file:
-      - ./python-agent/.env
-    environment:
-      HIVEMALL_BASE_URL: http://app:28019
-      AGENT_REDIS_URL: redis://redis:6379/1
-    depends_on:
-      app:
-        condition: service_started
-      redis:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   mysql-data:

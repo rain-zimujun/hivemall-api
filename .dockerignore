@@ -1,0 +1,8 @@
+**
+!pom.xml
+!src/
+!src/**
+**/application-local.yml
+**/.env*
+**/.idea/
+**/target/

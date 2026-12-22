@@ -98,6 +98,34 @@ Copyright (c) 2019-2021 十三 all rights reserved.
 
     <build>
         <plugins>
+            <!-- 解包随示例数据库提供的商品图片，让本地运行和容器使用相同的资源。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>unpack-catalog-images</id>
+                        <phase>process-resources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <unzip src="${project.basedir}/src/main/resources/upload.zip"
+                                       dest="${project.build.outputDirectory}">
+                                    <patternset includes="upload/*.jpg,upload/*.png"/>
+                                </unzip>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <excludes><exclude>upload.zip</exclude></excludes>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

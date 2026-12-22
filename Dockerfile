@@ -1,14 +1,11 @@
-# 基础镜像：用 JDK 17
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /source
+COPY pom.xml ./
+COPY src ./src
+RUN mvn -B -ntp -DskipTests package
+
 FROM eclipse-temurin:17-jre
-
-# 工作目录
 WORKDIR /app
-
-# 把打包好的 jar 复制进去
-COPY target/*.jar app.jar
-
-# 暴露端口
+COPY --from=build /source/target/*.jar app.jar
 EXPOSE 28019
-
-# 启动命令
 ENTRYPOINT ["java", "-jar", "app.jar"]

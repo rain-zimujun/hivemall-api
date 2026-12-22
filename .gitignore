@@ -1,4 +1,5 @@
 /target/
+/upload/
 !.mvn/wrapper/maven-wrapper.jar
 
 ### STS ###
@@ -27,20 +28,11 @@
 ### Local sensitive config ###
 application-local.yml
 
-### Python Agent ###
-python-agent/.venv/
-python-agent/venv/
-python-agent/__pycache__/
-python-agent/**/__pycache__/
-python-agent/*.pyc
-python-agent/.env
-
-### Project docs (keep architecture doc, ignore AI snapshot & personal plan) ###
+### Local project notes ###
 docs/项目快照-AI版.md
 docs/升级计划书-简历级改造.md
 docs/二次开发记录.md
 docs/拦截器体系设计.md
-docs/AI购物助手改造总结.md
 docs/技术栈总结.md
 docs/简历专用.md
 docs/项目亮点与面试话术.md
