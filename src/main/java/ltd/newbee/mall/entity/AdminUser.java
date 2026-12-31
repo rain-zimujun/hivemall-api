@@ -9,6 +9,7 @@
 package ltd.newbee.mall.entity;
 
 import lombok.Data;
+import lombok.ToString;
 
 /**
  * 后台管理员实体类
@@ -22,6 +23,7 @@ public class AdminUser {
     private String loginUserName;
 
     /** 管理员登录密码 */
+    @ToString.Exclude
     private String loginPassword;
 
     /** 管理员显示昵称 */
