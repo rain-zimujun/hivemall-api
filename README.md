@@ -1,46 +1,69 @@
-# HiveMall API 🐝
+# HiveMall 商城 API
 
-> 一个基于 Spring Boot 3 + Redis + RabbitMQ 的电商后端项目  
-> 覆盖缓存体系、双 Token 认证、异步下单、库存防护、Docker 部署等生产级实践
+HiveMall 的 Java 后端为顾客和管理员提供两组 HTTP 接口。顾客可以浏览商品、管理购物车和提交订单，管理员可以维护商品、配置首页、处理配货和出库。
 
----
+[项目总览](https://github.com/rain-zimujun/HiveMall) · [快速启动](#快速启动) · [接口速查](#接口速查) · [商城前端](https://github.com/rain-zimujun/hivemall-web) · [智能客服](https://github.com/rain-zimujun/support-router)
 
-## 项目概述
+## 从下单到出库
 
-HiveMall 是一个面向 C 端的电商商城后端 API 项目，支持商城前端和管理后台两套系统。  
-基于 [newbee-mall-api](https://github.com/newbee-ltd/newbee-mall-api) 二次开发，进行了**大规模重构和升级**，引入了缓存、消息队列、安全认证、容器化等生产级特性。
+顾客从下单结果拿到订单号，管理员从后台订单列表取得内部 ID。查询同一笔订单时，两端使用的标识和权限各不相同。
 
-本仓库只维护商城后端，可单独构建、启动和部署。网页端见 [hivemall-web](https://github.com/rain-zimujun/hivemall-web)，智能客服见 [support-router](https://github.com/rain-zimujun/support-router/tree/main/integrations/hivemall)。两个项目均通过 HTTP 接入商城。
+| 顾客端 | 管理端 |
+| --- | --- |
+| 订单号 `orderNo` | 内部 ID `orderId` |
+| 查看状态、取消订单、确认收货 | 配货、出库、商家关单 |
 
-### 技术栈
+### 顾客提交订单
 
-| 层 | 技术 |
-|:--|:----|
-| 基础框架 | Spring Boot 3.3.5 / Java 17 / MyBatis 3.0.3 |
-| 数据库 | MySQL 8 + HikariCP 连接池 |
-| 缓存 | Redis 8 + Redisson 3.36（分布式锁） |
-| 消息队列 | RabbitMQ（异步下单 + 死信取消） |
-| API 文档 | Springdoc OpenAPI 2.6.0（Swagger UI） |
-| 工具 | Lombok / HuTool 5.8.36 |
-| 部署 | Docker & Docker Compose |
+结算时将收货地址 ID 和选中的购物项 ID 提交给 `POST /api/v1/saveOrder`。服务返回 `orderNo`，订单数据由消息消费者异步写入。若首次查询暂时没有结果，先用 `GET /api/v1/order/{orderNo}` 复查，避免重复提交。
 
-### 快速启动
+![Swagger UI 中的顾客订单接口，包括生成订单、查看详情、取消和确认收货](docs/screenshots/customer-orders.png)
 
-#### 方式一：Docker 一键启动（推荐）
+### 管理员处理订单
 
-```bash
-# 构建并启动全部服务
+管理员登录后通过 `GET /manage-api/v1/orders` 查看列表，再用 `GET /manage-api/v1/orders/{orderId}` 查询详情。配货完成、出库和关单接口均接收 `ids` 数组，里面填订单的内部 ID。
+
+![Swagger UI 中的管理端订单接口，包括查询订单、配货完成、出库和商家关单](docs/screenshots/admin-orders.png)
+
+以上截图来自本服务的 Swagger UI。项目基于 [newbee-mall-api](https://github.com/newbee-ltd/newbee-mall-api) 开发，接口分组保留了原项目名称。
+
+## 快速启动
+
+使用 Docker Compose 在独立的本地开发环境启动 API、MySQL、Redis 和 RabbitMQ。
+
+```sh
 docker compose up -d --build
-
-# 访问 API：http://localhost:28019
-# Swagger 文档：http://localhost:28019/swagger-ui/index.html
+docker compose ps
 ```
 
-#### 方式二：本地开发
+首次启动会向空的 MySQL 数据卷导入[示例数据](src/main/resources/newbee_mall_db_v2_schema.sql)。服务就绪后打开 [Swagger UI](http://localhost:28019/swagger-ui/index.html)，展开 `GET /api/v1/categories`，点击 **Try it out** 和 **Execute**。无需登录即可查看三级分类，也可以直接请求[分类接口](http://localhost:28019/api/v1/categories)。
 
-使用 JDK 17 和 Maven 3.9，提前启动 MySQL 8、Redis 8 和 RabbitMQ。首次启动时，在空库 `newbee_mall_db_v2` 导入 [初始化脚本](src/main/resources/newbee_mall_db_v2_schema.sql)。该脚本会重建同名表，请勿在已有业务库执行。
+<details>
+<summary>查看分类接口的实际返回结果</summary>
 
-可以用 IntelliJ IDEA 的数据库工具通过 MySQL JDBC 驱动执行完整脚本。首次导入后，在目标库验证下面三项。原始数据应为 13 张表、575 件商品、102 个分类。若数量不符，请先检查客户端是否完整执行了脚本。
+`resultCode` 为 `200` 表示业务成功。展开 `data` 中的一级分类，可以看到下级分类和商品分类 ID。
+
+![Swagger UI 展示分类接口的成功响应，包含家电、数码、手机及下级类目](docs/screenshots/categories-response.png)
+
+</details>
+
+| 本机服务 | 默认端口 | 说明 |
+| --- | --- | --- |
+| 商城 API | `28019` | [OpenAPI JSON](http://localhost:28019/v3/api-docs) |
+| MySQL 8 | `3307` | 数据库 `newbee_mall_db_v2` |
+| Redis 8 | `6380` | 登录会话、商品缓存和库存 |
+| RabbitMQ | `5673`、`15673` | AMQP 和[管理控制台](http://localhost:15673) |
+
+用 `docker compose logs -f app` 查看启动日志。结束时运行 `docker compose down`，保留数据库卷。Compose 提供的是本地示例配置，上线前请替换默认凭据并限制端口访问。
+
+<details>
+<summary>使用 JDK 17 和 Maven 3.9 本地开发</summary>
+
+1. 启动 MySQL 8、Redis 和 RabbitMQ。创建空库 `newbee_mall_db_v2`，使用 UTF-8 导入[初始化脚本](src/main/resources/newbee_mall_db_v2_schema.sql)。**脚本会删除并重建同名表，请勿在已有业务库执行。**
+2. 参考 [application.yml](src/main/resources/application.yml)，在被 Git 忽略的 `src/main/resources/application-local.yml` 中覆盖连接参数。若复用 Compose 的中间件，请使用上表的宿主机端口，并确认 RabbitMQ 虚拟主机为 `/hivemall`。
+3. 在仓库根目录运行 `mvn spring-boot:run`。本地 Java 进程和 Compose 的 `app` 默认占用同一端口，只需启动一个。
+
+导入完整的初始数据后，应有 13 张商城表、575 件商品和 102 个分类。可以用以下查询核对。
 
 ```sql
 SELECT COUNT(*) AS mall_tables FROM information_schema.tables
@@ -49,148 +72,41 @@ SELECT COUNT(*) AS goods FROM tb_newbee_mall_goods_info;
 SELECT COUNT(*) AS categories FROM tb_newbee_mall_goods_category;
 ```
 
-```bash
-# 1. 在 src/main/resources/application-local.yml 中覆盖数据库、Redis 和 RabbitMQ 的连接信息
-# 2. 运行
-mvn spring-boot:run
-```
+Maven 构建时会解压 `src/main/resources/upload.zip` 中的示例图片。`/goods-img/` 和 `/upload/` 优先读取工作目录的 `upload/`，再读取包内资源。部署时请持久化上传目录。
 
-Maven 构建时从 `src/main/resources/upload.zip` 提取示例商品图片。接口 `/goods-img/` 和 `/upload/` 优先读取工作目录下的 `upload/`，缺失时使用内置图片。生产环境需持久化上传目录。
+</details>
 
----
+## 接口速查
 
-## 核心亮点
+收到响应后检查业务字段 `resultCode`。登录后取 `data.accessToken`，后续请求通过 `token` 请求头携带。浏览器管理 `refreshToken` Cookie，收到 `X-Access-Token` 响应头时更新访问令牌。
 
-### 🚀 Redis 缓存体系
+**顾客端**使用 `/api/v1` 前缀。
 
-| 缓存项 | Key 设计 | 策略 | 失效机制 |
-|:-------|:---------|:-----|:---------|
-| 首页数据 | `index:infos` | 逻辑过期 30min + 随机偏移 | Admin 修改时联动删除 |
-| 商品分类树 | `category:tree:index` | 逻辑过期 12h | 延迟双删 |
-| 商品分类列表 | `category:level:{level}` | TTL 12h + 随机偏移 | 延迟双删 |
-| 商品详情 | `goods:detail:{id}` | 逻辑过期 30min | Admin 修改时删除 |
-| 库存 | `stock:goods:{id}` | Lua 原子扣减 | Admin 修改时阻塞重建 |
+- 公开浏览商品首页和分类树用 `GET /index-infos` 和 `GET /categories`。
+- 注册和登录用 `POST /user/register` 和 `POST /user/login`。
+- 商品搜索 `GET /search` 和详情 `GET /goods/detail/{goodsId}` 需要登录，未登录时会返回业务码 `416`。
+- 登录后，可用 `GET /shop-cart/page` 和 `GET /address` 查看购物车与收货地址。
 
-**缓存安全**：所有热点 key 使用逻辑过期防缓存击穿，Redisson 锁防并发重建，过期返回旧数据 + 后台异步重建。
+**管理端**使用 `/manage-api/v1` 前缀。
 
-### 🔐 双 Token 认证
+- 使用 `POST /adminUser/login` 登录，再用 `GET /adminUser/profile` 读取当前管理员资料。
+- 使用 `GET /goods/list` 查询商品，`POST /upload/file` 上传文件。
 
-- **AccessToken**（30 分钟）— 请求鉴权，Redis Hash 存储，每次请求滑动续期
-- **RefreshToken**（7 天） — 仅用于续期，HttpOnly Cookie 传输（防 XSS）+ SameSite=Lax（防 CSRF）
-- **无感续期**：过期后浏览器自动携带 Cookie，后端拦截器自动生成新 accessToken，设响应头带回
-- **登出清除**：清除 Redis + Cookie Max-Age=0
+> `GET /api/v1/paySuccess` 是开发用模拟支付回调，不能用于真实收款，生产环境应限制访问。
 
-### 📦 RabbitMQ 异步下单
+## 后端实现
 
-```mermaid
-graph LR
-    A[下单请求] --> B[校验商品]
-    B --> C[ Redis Lua 扣库存]
-    C --> D[发 MQ 消息]
-    D --> E[返回 orderNo]
-    D --> F[MQ 消费者]
-    F --> G[幂等检查]
-    G --> H[删购物车 + 插订单表]
-    H --> I[成功 ACK / 失败重试]
-    I --> J[重试3次→死信队列]
-```
+服务使用 Java 17、Spring Boot 3.3、MyBatis 和 MySQL。下面几个入口可以沿着一次请求阅读代码。
 
-**防超卖**：Redis Lua 脚本原子执行「判断库存 → 扣减」，零竞态窗口。  
-**幂等**：应用层 `selectByOrderNo` 查重，DB 层 `order_no` 唯一索引兜底。
+| 功能 | 处理方式 | 代码入口 |
+| --- | --- | --- |
+| 登录续期 | Redis 管理登录状态。访问令牌有效期为 30 分钟，刷新令牌为 7 天 | [刷新拦截器](src/main/java/ltd/newbee/mall/config/interceptor/RefreshTokenInterceptor.java) |
+| 首页与分类 | 缓存首页推荐及分类树，首页通过逻辑过期和后台重建更新 | [首页接口](src/main/java/ltd/newbee/mall/api/mall/NewBeeMallIndexAPI.java) · [分类服务](src/main/java/ltd/newbee/mall/service/impl/NewBeeMallCategoryServiceImpl.java) |
+| 库存与下单 | 校验地址、购物项和商品状态，逐项用 Redis Lua 检查并扣减库存，再发送订单消息 | [订单服务](src/main/java/ltd/newbee/mall/service/impl/NewBeeMallOrderServiceImpl.java) · [库存脚本](src/main/resources/lua/stock_decrement.lua) |
+| 异步写入与超时关单 | 消费者按订单号查重，保存订单、地址及商品快照。延迟消息在 30 分钟后触发检查，仍待支付的订单会关闭并恢复库存 | [订单消费者](src/main/java/ltd/newbee/mall/core/OrderMQConsumer.java) · [队列配置](src/main/java/ltd/newbee/mall/config/RabbitMQConfig.java) |
 
-### ⏰ 订单超时自动取消
+网页和客服服务独立部署。语音管理页复用本服务的管理员认证，模型配置由[客服服务](https://github.com/rain-zimujun/support-router/blob/main/docs/voice.md)维护。
 
-利用 RabbitMQ 死信队列实现 30 分钟延迟取消，不依赖外部插件：
+## 项目来源
 
-```
-下单 → 发消息到 order.cancel.delay（TTL 30min，无消费者）
-  → 过期进死信交换机 → 取消队列消费者 → 查状态 → 关单 + 恢复库存
-```
-
-### 🐳 Docker 容器化
-
-`docker compose up -d --build` 从源码构建后端，并启动下列本地开发服务。
-
-| 服务 | 镜像 | 端口映射 |
-|:----|:----|:--------|
-| 应用 | eclipse-temurin:17-jre | 28019:28019 |
-| MySQL 8 | mysql:8 | 3307:3306 |
-| Redis 8 | redis:8 | 6380:6379 |
-| RabbitMQ | rabbitmq:3-management | 5673:5672 / 15673:15672 |
-
-Compose 中的数据库和消息队列使用本机开发示例配置。部署前请更换凭据，按需限制端口访问。
-
----
-
-## API 端点
-
-### 商城端（`/api/v1`）
-
-| 接口 | 说明 | 认证 |
-|:----|:----|:----:|
-| `POST /user/login` | 登录（返回 accessToken + Set-Cookie refreshToken） | ❌ |
-| `POST /user/register` | 注册 | ❌ |
-| `POST /user/logout` | 登出 | ✅ |
-| `GET /index-infos` | 首页数据 | ❌ |
-| `GET /categories` | 分类树 | ❌ |
-| `GET /search` | 商品搜索 | ❌ |
-| `GET /goods/detail/{id}` | 商品详情 | ❌ |
-| `GET /shop-cart/page` | 购物车列表 | ✅ |
-| `POST /saveOrder` | 下单 | ✅ |
-| `GET /order` | 订单列表 | ✅ |
-| `PUT /order/{no}/cancel` | 取消订单 | ✅ |
-
-### 管理端（`/manage-api/v1`）
-
-| 接口 | 说明 | 认证 |
-|:----|:----|:----:|
-| `POST /adminUser/login` | 管理员登录 | ❌ |
-| `GET /categories` | 商品分类管理 | ✅ |
-| `GET /goods/list` | 商品管理 | ✅ |
-| `GET /orders` | 订单管理 | ✅ |
-| `POST /upload/file` | 文件上传 | ✅ |
-
-### 配置信息
-
-- **API 端口**：28019
-- **数据库**：`newbee_mall_db_v2`（MySQL 8）
-- **Swagger**：`/swagger-ui/index.html`
-- **Admin 默认账号**：`admin` / `e10adc3949ba59abbe56e057f20f883e`（MD5: `123456`）
-
----
-
-## 量化优化成果
-
-| 指标 | 优化前 | 优化后 | 提升 |
-|:-----|:------:|:------:|:----:|
-| 首页接口响应 | 500 ms | 8 ms | **-98%** |
-| Token 验证延迟 | 4.2 ms | 0.5 ms | **-88%** |
-| 下单接口响应 | 50~150 ms | 5~15 ms | **-90%** |
-| 单机下单吞吐量 | ~200 单/s | 2000+ 单/s | **+900%** |
-| 缓存命中率 | 0% | 95%+ | — |
-| 数据库查询量 | 全量 | 减少 80%+ | **-80%** |
-| Token 泄露窗口 | 48 小时 | 30 分钟 | **-99%** |
-| XSS 窃取风险 | ❌ localStorage 可读 | ✅ HttpOnly 不可读 | **已修复** |
-| CSRF 防护 | ❌ 无防护 | ✅ SameSite=Lax | **已修复** |
-
----
-
-## 项目结构
-
-```
-src/main/java/ltd/newbee/mall
-├── api
-│   ├── admin/          # 后台管理系统 Controller（8 个）
-│   └── mall/           # 商城前端 Controller（7 个）
-├── common              # 常量、枚举、异常、Redis/MQ 常量
-├── config              # WebMvc、Swagger、拦截器、Redisson、RabbitMQ
-├── core                # 核心处理器（MQ 消费者、异步处理）
-├── dao                 # MyBatis Mapper 接口（13 个）
-├── entity              # 数据实体（13 个）
-├── service             # 业务逻辑接口 + 实现
-└── util                # 工具类
-```
-
-## 致谢
-
-基于 [newbee-ltd/newbee-mall-api](https://github.com/newbee-ltd/newbee-mall-api) 重构升级，感谢原项目的开源贡献。
+基于 [newbee-ltd/newbee-mall-api](https://github.com/newbee-ltd/newbee-mall-api) 二次开发。感谢原作者和贡献者，使用与分发请参阅 [LICENSE](LICENSE) 和源码中的署名声明。
